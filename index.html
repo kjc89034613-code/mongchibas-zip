@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>몽치바스</title>
-<meta name="theme-color" content="#f3f4f1">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -423,6 +423,7 @@ const store = {
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
 };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtSize = b => b >= 1024**3 ? (b/1024**3).toFixed(2)+"GB" : b >= 1024**2 ? (b/1024**2).toFixed(1)+"MB" : Math.max(1, Math.round(b/1024))+"KB";
 const pad = n => String(n).padStart(2,"0");
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const toDate = ts => ts && ts.toDate ? ts.toDate() : new Date();
@@ -657,7 +658,6 @@ async function uploadPhoto(file, n, total){
 }
 
 // ===== 사진 크게 보기 / 원본 저장 =====
-const fmtSize = b => b >= 1024**3 ? (b/1024**3).toFixed(2)+"GB" : b >= 1024**2 ? (b/1024**2).toFixed(1)+"MB" : Math.max(1, Math.round(b/1024))+"KB";
 $("chatList").addEventListener("click", e => {
   const img = e.target.closest(".photo"); if (!img) return;
   const m = messages.find(x => x.id === img.dataset.id); if (!m) return;
