@@ -215,6 +215,8 @@
   .fam-row.big .avatar{width:60px;height:60px;font-size:22px}
   .fam-txt{display:flex;flex-direction:column;gap:3px}
   .fam-txt b{font-size:15px;font-weight:700}
+  .fam-txt b .cnt{font-size:.75em;color:var(--sub);font-weight:600}
+  .fam-row .avatar.group{width:44px;height:44px}
   .fam-row.big .fam-txt b{font-size:17px}
   .fam-txt small{font-size:12.5px;color:var(--sub)}
   .fam-sec{border-top:1px solid var(--line);margin:4px 10px 6px;padding-top:14px;font-size:12.5px;color:var(--sub)}
@@ -268,7 +270,7 @@
   .upbar i{display:block;height:5px;background:#e8ebe6;border-radius:3px;margin-top:7px;overflow:hidden}
   .upbar b{display:block;height:100%;width:0;background:var(--main);transition:width .2s}
   /* 저장공간 바 */
-  .usage{margin:2px 10px 12px;padding:14px;border:1px solid var(--line);border-radius:14px}
+  .usage{margin:22px 10px 12px;padding:14px;border:1px solid var(--line);border-radius:14px}
   .usage-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
   .usage-head b{font-size:13.5px}
   .usage-head button{border:none;background:#eef0ec;color:var(--ink);font-size:12px;padding:5px 10px;border-radius:8px}
@@ -278,6 +280,18 @@
   .usage.warn .usage-bar i{background:#d08a2e}
   .usage.over .usage-bar i{background:#c0453a}
   .usage.over .usage-txt{color:#c0453a}
+
+  /* 날짜·시간 잘 보이게 */
+  .day-sep span{background:#7d857f!important;color:#fff!important;font-size:12.5px!important;font-weight:600;padding:5px 14px!important;border:none!important}
+  .time{color:#6f766f!important;font-size:11px!important}
+  .room-meta small{color:#6f766f!important}
+
+  .avatar .pfp{width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
+  .avatar.group span .pfp{border-radius:30%}
+  .menu-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .menu-list button{border:none;background:#fff;text-align:left;padding:15px 16px;font-size:15px;color:var(--ink);border-bottom:1px solid var(--line)}
+  .menu-list button:last-child{border-bottom:none}
+  .menu-list button:active{background:#f2f3f1}
 </style>
 </head>
 <body>
@@ -363,6 +377,20 @@
   </div>
 </div>
 
+<!-- 내 프로필 메뉴 -->
+<div class="modal-bg" id="meModal">
+  <div class="modal">
+    <h2>내 프로필</h2>
+    <div class="menu-list">
+      <button id="pfpChange">프로필 사진 바꾸기</button>
+      <button id="pfpReset">기본 그림으로 되돌리기</button>
+      <button id="whoChange">다른 가족으로 바꾸기</button>
+    </div>
+    <input type="file" id="pfpInput" accept="image/*" hidden>
+    <div class="btns"><button class="btn-sub" id="meClose">닫기</button></div>
+  </div>
+</div>
+
 <!-- 공지 모달 -->
 <div class="modal-bg" id="ntModal">
   <div class="modal">
@@ -423,7 +451,7 @@ const store = {
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
 };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtSize = b => b >= 1024**3 ? (b/1024**3).toFixed(2)+"GB" : b >= 1024**2 ? (b/1024**2).toFixed(1)+"MB" : Math.max(1, Math.round(b/1024))+"KB";
+const fmtSize = b => !b ? "0GB" : b >= 1024**3 ? (b/1024**3).toFixed(2)+"GB" : b >= 1024**2 ? (b/1024**2).toFixed(1)+"MB" : Math.max(1, Math.round(b/1024))+"KB";
 const pad = n => String(n).padStart(2,"0");
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const toDate = ts => ts && ts.toDate ? ts.toDate() : new Date();
@@ -452,7 +480,9 @@ function face(id){
     <circle cx="17" cy="18.6" r="1" fill="${HAIR}"/><circle cx="23" cy="18.6" r="1" fill="${HAIR}"/>
     <path d="M18 21.8q2 1.5 4 0" stroke="#c98d78" stroke-width="1.1" fill="none" stroke-linecap="round"/></svg>`;
 }
-const avatar = (id, extra="") => { const m = MEMBERS[id]; return m ? `<span class="avatar" ${extra} style="--c:${m.color}">${face(id)}<b class="lt">${m.ch}</b></span>` : ""; };
+const PHOTOS = {}; // 가족별 프로필 사진 주소
+const pic = id => PHOTOS[id] ? `<img class="pfp" src="${esc(PHOTOS[id])}" alt="">` : face(id);
+const avatar = (id, extra="") => { const m = MEMBERS[id]; return m ? `<span class="avatar" ${extra} style="--c:${m.color}">${pic(id)}<b class="lt">${m.ch}</b></span>` : ""; };
 function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); setTimeout(()=>el.classList.remove("on"),1800); }
 
 let me = store.get("mcb_me");
@@ -464,7 +494,7 @@ $("whoGrid").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   me = b.dataset.id; store.set("mcb_me", me); $("whoScreen").classList.remove("on"); renderMe(); renderFamily(); renderRooms(); renderNotices(); updateBadges();
 };
-$("meChip").onclick = () => { if (confirm("다른 가족으로 바꿀까요?")) $("whoScreen").classList.add("on"); };
+$("meChip").onclick = () => $("meModal").classList.add("on");
 function renderMe(){ if(!me) return; $("meAvatar").outerHTML = avatar(me, 'id="meAvatar"'); $("meName").textContent = MEMBERS[me].role; }
 if (!me || !MEMBERS[me]) $("whoScreen").classList.add("on"); else renderMe();
 
@@ -491,8 +521,12 @@ function renderFamily(){
       ${avatar(id)}
       <span class="fam-txt"><b>${m.name}</b><small>${m.role}${big?" · 나":""}</small></span></button>`; };
   const others = Object.keys(MEMBERS).filter(id => id !== me);
-  $("famList").innerHTML = row(me, true) + (me === "dad" ? `<div class="usage" id="usage"></div>` : "")
-    + `<div class="fam-sec">가족 ${others.length}</div>` + others.map(id => row(id)).join("");
+  $("famList").innerHTML = row(me, true)
+    + `<div class="fam-sec">단톡방 1</div>
+       <button class="fam-row" data-room="family">${roomAvatar("family")}
+         <span class="fam-txt"><b>가족 단톡방 <small class="cnt">${Object.keys(MEMBERS).length}</small></b><small>가족 모두가 함께하는 대화방</small></span></button>`
+    + `<div class="fam-sec">가족 ${others.length}</div>` + others.map(id => row(id)).join("")
+    + (me === "dad" ? `<div class="usage" id="usage"></div>` : "");
   if (me === "dad") { watchUsage(); renderUsage(); } else stopUsage();
 }
 // ===== 사진 저장공간 (구자천에게만 보임) =====
@@ -525,7 +559,8 @@ async function recountUsage(){
   } catch(e){ toast("계산 실패: " + (e.code || e.message)); btn.disabled = false; btn.textContent = "다시 계산"; }
 }
 $("famList").onclick = e => { const r = e.target.closest(".fam-row"); if (!r) return;
-  if (r.dataset.id === me) { $("meChip").click(); return; }
+  if (r.dataset.room) { document.querySelector('.rail .tab[data-page="chat"]').click(); openRoom(r.dataset.room); return; }
+  if (r.dataset.id === me) { $("meModal").classList.add("on"); return; }
   document.querySelector('.rail .tab[data-page="chat"]').click(); openRoom(dmKey(me, r.dataset.id)); };
 renderFamily();
 
@@ -541,7 +576,7 @@ const seenOf = key => +(store.get("mcb_seen_"+key)||0);
 const unreadOf = key => roomMsgs(key).filter(m => m.author!==me && +m.date > seenOf(key)).length;
 function roomAvatar(key){
   if (key!=="family") return avatar(roomOther(key));
-  return `<span class="avatar group">${Object.keys(MEMBERS).map(id=>`<span style="--c:${MEMBERS[id].color}">${face(id)}</span>`).join("")}</span>`;
+  return `<span class="avatar group">${Object.keys(MEMBERS).map(id=>`<span style="--c:${MEMBERS[id].color}">${pic(id)}</span>`).join("")}</span>`;
 }
 function openRoom(key){
   curRoom = key; $("page-chat").classList.add("in-room");
@@ -783,6 +818,55 @@ $("evDel").onclick = async () => {
 };
 
 // ===== 공지 =====
+// ===== 프로필 사진 =====
+let profilePaths = {};
+function refreshAvatars(){ renderMe(); renderFamily(); renderRooms(); renderChat(); }
+onSnapshot(collection(db,"profiles"), snap => {
+  for (const k of Object.keys(PHOTOS)) delete PHOTOS[k];
+  snap.docs.forEach(d => { const x = d.data(); profilePaths[d.id] = x.path || ""; if (x.photoUrl) PHOTOS[d.id] = x.photoUrl; });
+  refreshAvatars();
+}, () => {});
+$("meClose").onclick = () => $("meModal").classList.remove("on");
+$("whoChange").onclick = () => { $("meModal").classList.remove("on"); $("whoScreen").classList.add("on"); };
+$("pfpChange").onclick = () => $("pfpInput").click();
+$("pfpReset").onclick = async () => {
+  if (!PHOTOS[me] || !confirm("기본 그림으로 되돌릴까요?")) return;
+  try {
+    const old = (await getProfilePath());
+    await setDoc(doc(db,"profiles",me), { photoUrl: "", path: "" });
+    if (old) deleteObject(ref(storage, old)).catch(()=>{});
+    $("meModal").classList.remove("on"); toast("기본 그림으로 바꿨어요");
+  } catch(e){ toast("실패: " + e.code); }
+};
+const getProfilePath = async () => profilePaths[me] || "";
+// 사진을 가운데 기준 정사각형(400px)으로 잘라 작게 만들기
+function squareJpeg(file){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas");
+      c.width = c.height = 400;
+      c.getContext("2d").drawImage(img, (img.naturalWidth-s)/2, (img.naturalHeight-s)/2, s, s, 0, 0, 400, 400);
+      URL.revokeObjectURL(url); c.toBlob(b => b ? res(b) : rej(new Error("이미지 변환 실패")), "image/jpeg", 0.9);
+    };
+    img.onerror = () => rej(new Error("사진을 열 수 없어요")); img.src = url;
+  });
+}
+$("pfpInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    showUp("프로필 사진 올리는 중", 30);
+    const blob = await squareJpeg(f), path = `profiles/${me}_${Date.now()}.jpg`, old = await getProfilePath();
+    await uploadBytesResumable(ref(storage, path), blob, { contentType: "image/jpeg" });
+    showUp("프로필 사진 올리는 중", 80);
+    const url = await getDownloadURL(ref(storage, path));
+    await setDoc(doc(db,"profiles",me), { photoUrl: url, path });
+    if (old) deleteObject(ref(storage, old)).catch(()=>{});
+    $("meModal").classList.remove("on"); toast("프로필 사진을 바꿨어요");
+  } catch(err){ toast("실패: " + (err.code || err.message)); }
+  finally { hideUp(); }
+};
+
 onSnapshot(query(collection(db,"notices"), orderBy("createdAt","desc"), limit(50)), snap => {
   notices = snap.docs.map(d => { const x=d.data({serverTimestamps:"estimate"}); return { id:d.id, ...x, date: toDate(x.createdAt) }; });
   renderNotices();

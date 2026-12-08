@@ -1,5 +1,5 @@
 // 몽치바스 서비스워커 - 화면 파일은 항상 최신 우선(네트워크 먼저), 실패 시 저장본 사용
-const CACHE = "mcb-v11";
+const CACHE = "mcb-v14";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
 self.addEventListener("activate", e => e.waitUntil(
