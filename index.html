@@ -321,7 +321,7 @@
       <div class="chat-list" id="chatList"></div>
       <div class="composer">
         <button class="photo-btn" id="photoBtn" title="사진 보내기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-        <input type="file" id="photoInput" accept="image/*" multiple hidden>
+        <input type="file" id="photoInput" accept="image/*,application/octet-stream" multiple hidden>
         <textarea id="chatInput" rows="1" placeholder="메시지 입력"></textarea>
         <button class="send" id="sendBtn" disabled><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
       </div>
@@ -386,7 +386,7 @@
       <button id="pfpReset">기본 그림으로 되돌리기</button>
       <button id="whoChange">다른 가족으로 바꾸기</button>
     </div>
-    <input type="file" id="pfpInput" accept="image/*" hidden>
+    <input type="file" id="pfpInput" accept="image/*,application/octet-stream" hidden>
     <div class="btns"><button class="btn-sub" id="meClose">닫기</button></div>
   </div>
 </div>
@@ -662,6 +662,7 @@ async function askDeleteMsg(id){
 }
 
 // ===== 사진 보내기 (원본 그대로) =====
+const isImg = f => (f.type || "").startsWith("image/") || /\.(jpe?g|png|gif|webp|heic|heif|bmp)$/i.test(f.name || "");
 $("photoBtn").onclick = () => $("photoInput").click();
 $("photoInput").onchange = async e => {
   const files = [...e.target.files]; e.target.value = "";
@@ -671,7 +672,7 @@ $("photoInput").onchange = async e => {
 function showUp(text, pct){ $("upbar").classList.add("on"); $("upText").textContent = text; $("upFill").style.width = pct + "%"; }
 function hideUp(){ $("upbar").classList.remove("on"); }
 async function uploadPhoto(file, n, total){
-  if (!file.type.startsWith("image/")) { toast("사진 파일만 보낼 수 있어요"); return; }
+  if (!isImg(file)) { toast("사진 파일만 보낼 수 있어요"); return; }
   const room = curRoom;
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g,"") || "jpg";
   const name = file.name || `photo.${ext}`;
@@ -679,7 +680,7 @@ async function uploadPhoto(file, n, total){
   const label = total > 1 ? `사진 올리는 중 (${n}/${total})` : "사진 올리는 중";
   try {
     const task = uploadBytesResumable(ref(storage, path), file, {
-      contentType: file.type,
+      contentType: file.type || "image/jpeg",
       contentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(name)}`
     });
     await new Promise((res, rej) => task.on("state_changed",
@@ -854,6 +855,7 @@ function squareJpeg(file){
 }
 $("pfpInput").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (!isImg(f)) { toast("사진 파일만 고를 수 있어요"); return; }
   try {
     showUp("프로필 사진 올리는 중", 30);
     const blob = await squareJpeg(f), path = `profiles/${me}_${Date.now()}.jpg`, old = await getProfilePath();
