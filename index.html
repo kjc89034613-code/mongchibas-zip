@@ -678,10 +678,8 @@
     <h2>내 프로필</h2>
     <div class="menu-list">
       <button id="pfpChange">프로필 사진 바꾸기</button>
-      <button id="pfpReset">기본 그림으로 되돌리기</button>
       <button id="pushOn">알림 받기 켜기</button>
       <button id="moveSet">출퇴근 출발·도착 알림 설정</button>
-      <button id="whoChange">다른 가족으로 바꾸기</button>
     </div>
     <input type="file" id="pfpInput" accept="image/*,application/octet-stream" hidden>
     <div class="btns"><button class="btn-sub" id="meClose">닫기</button></div>
@@ -1392,9 +1390,9 @@ onSnapshot(collection(db,"profiles"), snap => {
   refreshAvatars();
 }, () => {});
 $("meClose").onclick = () => $("meModal").classList.remove("on");
-$("whoChange").onclick = () => { $("meModal").classList.remove("on"); $("whoScreen").classList.add("on"); };
+if ($("whoChange")) $("whoChange").onclick = () => { $("meModal").classList.remove("on"); $("whoScreen").classList.add("on"); };
 $("pfpChange").onclick = () => $("pfpInput").click();
-$("pfpReset").onclick = async () => {
+if ($("pfpReset")) $("pfpReset").onclick = async () => {
   if (!PHOTOS[me] || !confirm("기본 그림으로 되돌릴까요?")) return;
   try {
     const old = (await getProfilePath());
