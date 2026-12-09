@@ -399,6 +399,11 @@
   .poll-meta{font-size:11.5px;color:var(--sub);margin-top:6px}
   .po-n small{font-weight:500;color:var(--sub);font-size:11px}
 
+
+  .push-banner{display:flex;align-items:center;gap:8px;background:#fff8e6;border:1px solid #f3e2b5;border-radius:12px;padding:10px 10px 10px 12px;margin:4px 0 10px;font-size:13px}
+  .push-banner span{flex:1;line-height:1.4}
+  .push-banner .pb-on{border:none;background:var(--main);color:#fff;font-weight:700;border-radius:9px;padding:7px 12px;font-size:13px}
+  .push-banner .pb-x{border:none;background:none;color:var(--sub);font-size:14px;padding:4px}
 </style>
 </head>
 <body>
@@ -517,6 +522,7 @@
     <div class="menu-list">
       <button id="pfpChange">프로필 사진 바꾸기</button>
       <button id="pfpReset">기본 그림으로 되돌리기</button>
+      <button id="pushOn">알림 받기 켜기</button>
       <button id="whoChange">다른 가족으로 바꾸기</button>
     </div>
     <input type="file" id="pfpInput" accept="image/*,application/octet-stream" hidden>
@@ -556,6 +562,8 @@ import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject, listAll, getMetadata }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+import { getMessaging, getToken, onMessage, isSupported }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
 // ===== Firebase 설정 (Mongchibas-zip 프로젝트) =====
 const firebaseConfig = {
@@ -625,7 +633,7 @@ $("whoGrid").innerHTML = Object.entries(MEMBERS).map(([id,m]) =>
   `<button data-id="${id}">${avatar(id)}<b>${m.name}</b><small>${m.role}</small></button>`).join("");
 $("whoGrid").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  me = b.dataset.id; store.set("mcb_me", me); $("whoScreen").classList.remove("on"); renderMe(); renderFamily(); renderRooms(); renderNotices(); updateBadges();
+  me = b.dataset.id; store.set("mcb_me", me); $("whoScreen").classList.remove("on"); renderMe(); renderFamily(); renderRooms(); renderNotices(); updateBadges(); enablePush(false);
 };
 $("meChip").onclick = () => $("meModal").classList.add("on");
 function renderMe(){ if(!me) return; $("meAvatar").outerHTML = avatar(me, 'id="meAvatar"'); $("meName").textContent = MEMBERS[me].role; }
@@ -720,15 +728,21 @@ function renderRooms(){
       <span class="room-meta"><small>${when(r.last?.date)}</small>${r.n?`<i class="unread">${r.n>99?"99+":r.n}</i>`:""}</span>
     </button>`;
   const m = MEMBERS[me], dms = rooms.filter(r => r.k !== "family");
+  const askPush = ("Notification" in window) && Notification.permission !== "granted" && store.get("mcb_push_hide") !== "1";
   $("roomList").innerHTML =
-      `<button class="room me-row" data-me="1">${avatar(me)}
+      (askPush ? `<div class="push-banner"><span>🔔 알림을 켜면 새 톡·일정·공지를 바로 알려드려요</span>
+         <button class="pb-on">켜기</button><button class="pb-x" title="닫기">✕</button></div>` : "")
+    + `<button class="room me-row" data-me="1">${avatar(me)}
          <span class="room-txt"><b>${m.name}</b><small>${m.role} · 나</small></span></button>`
     + `<div class="fam-sec">단톡방 1</div>` + roomRow(rooms.find(r => r.k === "family"))
     + `<div class="fam-sec">가족 ${dms.length}</div>` + dms.map(roomRow).join("")
     + (me === "dad" ? `<div class="usage" id="usage"></div>` : "");
   if (me === "dad") { watchUsage(); renderUsage(); } else stopUsage();
 }
-$("roomList").onclick = e => { const r = e.target.closest(".room"); if (!r) return;
+$("roomList").onclick = e => {
+  if (e.target.closest(".pb-on")) { enablePush(true); return; }
+  if (e.target.closest(".pb-x")) { store.set("mcb_push_hide","1"); renderRooms(); return; }
+  const r = e.target.closest(".room"); if (!r) return;
   if (r.dataset.me) { $("meModal").classList.add("on"); return; }
   openRoom(r.dataset.k); };
 // 넓은 화면에서는 항상 대화방을 하나 열어 둠
@@ -1135,6 +1149,56 @@ subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+// ===== 푸시 알림 =====
+const VAPID_KEY = "BAlZlEEiUByBa4odRFNc-ZTjxBw3DcwNpBeZZLLAHtQ5njb3K1Q57vFyF1a1orMSEkVHK-JgRl0ShxIb4MoPcAs";
+let messaging = null;
+async function pushSupported(){
+  try { return ("Notification" in window) && ("serviceWorker" in navigator) && await isSupported(); } catch(e){ return false; }
+}
+async function enablePush(ask){
+  if (!me) return;
+  if (!(await pushSupported())) {
+    if (ask) toast(/iPhone|iPad/.test(navigator.userAgent) ? "아이폰은 홈 화면에 설치한 앱에서만 알림을 받을 수 있어요" : "이 기기에서는 알림을 받을 수 없어요");
+    return;
+  }
+  let perm = Notification.permission;
+  if (perm === "default" && ask) perm = await Notification.requestPermission();
+  if (perm !== "granted") {
+    if (ask && perm === "denied") toast("알림이 꺼져 있어요. 휴대폰 설정 → 앱(크롬) → 알림에서 허용해 주세요");
+    renderRooms(); return;
+  }
+  try {
+    messaging = messaging || getMessaging(fbApp);
+    const reg = await navigator.serviceWorker.ready;
+    const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    if (token) {
+      await setDoc(doc(db,"pushTokens",token), { member: me, token, ua: navigator.userAgent.slice(0,150), updatedAt: serverTimestamp() });
+      if (ask) toast("알림을 켰어요 🔔");
+    }
+  } catch(e){ if (ask) toast("알림 켜기 실패: " + (e.code || e.message)); }
+  renderRooms();
+}
+$("pushOn").onclick = () => { $("meModal").classList.remove("on"); enablePush(true); };
+// 이미 허용한 기기는 열 때마다 조용히 갱신 (가족을 바꿨을 때도 반영)
+if (me) enablePush(false);
+// 앱을 보고 있을 때 온 알림은 화면 위 작은 안내로
+pushSupported().then(ok => { if (!ok) return;
+  messaging = messaging || getMessaging(fbApp);
+  onMessage(messaging, p => { const d = p.data || {};
+    if (d.room && d.room === curRoom && curPage === "chat" && document.visibilityState === "visible") return;
+    toast((d.title ? d.title + " · " : "") + (d.body || ""));
+  });
+});
+// 알림을 눌러서 열었을 때 해당 화면으로 이동
+function openFromLink(url){
+  const m = /#(room|page)=([\w_]+)/.exec(url || ""); if (!m || !me) return;
+  if (m[1] === "room") { document.querySelector('.rail .tab[data-page="chat"]').click(); if (myRooms().includes(m[2])) openRoom(m[2]); }
+  else document.querySelector(`.rail .tab[data-page="${m[2]}"]`)?.click();
+  history.replaceState(null, "", location.pathname);
+}
+navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.open) openFromLink(e.data.open); });
+setTimeout(() => openFromLink(location.hash), 800);
 </script>
 </body>
 </html>
