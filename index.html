@@ -473,6 +473,22 @@
     body.room-open .composer{padding-bottom:8px}
     body.room-open .dotb{top:6px;right:12px}
   }
+
+  /* 출퇴근 알림 */
+  .bubble.move{background:#fff7e8!important;color:#5a4318!important;border:1px solid #f1dfb7!important;font-weight:600}
+  .mv-modal{max-height:90%}
+  .mv-intro{margin:2px 0 12px;line-height:1.5}
+  .mv-box{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .mv-h{font-weight:800;font-size:14.5px;margin-bottom:8px}
+  .mv-url{font-size:11.5px;color:var(--sub);background:#f5f6f3;border-radius:10px;padding:8px 10px;word-break:break-all;user-select:all;line-height:1.45}
+  .mv-btns{display:flex;gap:6px;margin-top:8px}
+  .mv-btns button{flex:1;border:none;border-radius:10px;padding:9px;font-size:13px;font-weight:600;background:#eef0ec;color:var(--ink)}
+  .mv-btns button[data-copy]{background:var(--main);color:#fff}
+  .mv-btns button:disabled{opacity:.5}
+  .mv-guide{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+  .mv-guide summary{font-weight:700;cursor:pointer}
+  .mv-guide ol{margin:8px 0 2px;padding-left:20px;line-height:1.6}
+  .mv-note{margin:8px 2px 4px;font-size:12px}
 </style>
 </head>
 <body>
@@ -594,6 +610,45 @@
   </div>
 </div>
 
+<!-- 출퇴근 알림 설정 -->
+<div class="modal-bg" id="moveModal">
+  <div class="modal mv-modal">
+    <div class="ps-head"><h2>출퇴근 출발·도착 알림</h2><button id="moveClose" title="닫기">✕</button></div>
+    <p class="muted mv-intro">휴대폰 자동화가 아래 <b>내 전용 주소</b>를 열면, 가족 단톡방에 출발·도착이 올라가고 가족에게 알림이 가요.</p>
+    <div class="mv-box">
+      <div class="mv-h">🚶 출발할 때</div>
+      <div class="row">
+        <div class="field"><label>출발 장소 이름</label><input id="mvStartPlace" maxlength="15" placeholder="회사"></div>
+        <div class="field"><label>집까지 걸리는 시간(분)</label><input id="mvStartEta" type="number" inputmode="numeric" placeholder="50"></div>
+      </div>
+      <div class="mv-url" id="mvStartUrl"></div>
+      <div class="mv-btns"><button data-copy="start">주소 복사</button><button data-test="start">시험 보내기</button></div>
+    </div>
+    <div class="mv-box">
+      <div class="mv-h">🏠 도착할 때</div>
+      <div class="row">
+        <div class="field"><label>도착 장소 이름</label><input id="mvArrPlace" maxlength="15" placeholder="운정중앙역"></div>
+        <div class="field"><label>거기서 집까지(분)</label><input id="mvArrEta" type="number" inputmode="numeric" placeholder="10"></div>
+      </div>
+      <div class="mv-url" id="mvArrUrl"></div>
+      <div class="mv-btns"><button data-copy="arrive">주소 복사</button><button data-test="arrive">시험 보내기</button></div>
+    </div>
+    <details class="mv-guide"><summary>📱 아이폰 설정 방법 (단축어 앱)</summary><ol>
+      <li><b>단축어</b> 앱 → 아래 <b>자동화</b> → <b>＋</b></li>
+      <li>출발: <b>떠남</b> 선택 → 위치에 <b>회사</b> 검색(또는 현재 위치) → 반경 약 150m</li>
+      <li>시간 범위: <b>오후 5시 ~ 오후 11시 59분</b> → <b>즉시 실행</b></li>
+      <li>동작 추가: <b>URL 콘텐츠 가져오기</b> → 위의 <b>출발 주소</b> 붙여넣기 → 완료</li>
+      <li>도착도 같은 방법: <b>도착</b> 선택 → 위치 <b>운정중앙역</b> → <b>도착 주소</b> 붙여넣기</li></ol></details>
+    <details class="mv-guide"><summary>🤖 안드로이드 설정 방법 (MacroDroid 앱)</summary><ol>
+      <li>플레이스토어에서 <b>MacroDroid</b> 설치 (무료)</li>
+      <li><b>매크로 추가</b> → 트리거: <b>위치 → 지오펜스</b> → 출발은 <b>나갈 때</b>, 지도에서 <b>회사</b> 선택 → 반경 150m</li>
+      <li>동작: <b>연결 → HTTP 요청</b> → 방식 GET → URL에 <b>출발 주소</b> 붙여넣기</li>
+      <li>조건: <b>날짜/시간 → 시간</b> 오후 5:00 ~ 오후 11:59</li>
+      <li>도착도 같은 방법: 트리거 <b>들어갈 때</b>, 위치 <b>운정중앙역</b>, URL은 <b>도착 주소</b></li></ol></details>
+    <p class="muted mv-note">⚠️ 이 주소에는 <b>내 개인 키</b>가 들어 있어요. 다른 사람에게 보내지 마세요.</p>
+  </div>
+</div>
+
 <!-- 투표 현황 -->
 <div class="modal-bg" id="pollStatus">
   <div class="modal ps-modal">
@@ -625,6 +680,7 @@
       <button id="pfpChange">프로필 사진 바꾸기</button>
       <button id="pfpReset">기본 그림으로 되돌리기</button>
       <button id="pushOn">알림 받기 켜기</button>
+      <button id="moveSet">출퇴근 출발·도착 알림 설정</button>
       <button id="whoChange">다른 가족으로 바꾸기</button>
     </div>
     <input type="file" id="pfpInput" accept="image/*,application/octet-stream" hidden>
@@ -660,7 +716,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot,
-  query, orderBy, limit, where, serverTimestamp, setDoc, increment }
+  query, orderBy, limit, where, serverTimestamp, setDoc, increment, getDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject, listAll, getMetadata }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
@@ -932,6 +988,7 @@ function renderChat(){
         ${m.type==="image"
           ? `<img class="photo" src="${esc(m.imageUrl)}" data-id="${m.id}" loading="lazy" alt="사진">`
           : m.type==="poll" ? pollCard(m)
+          : m.type==="move" ? `<div class="bubble move">${esc(m.text)}</div>`
           : `<div class="bubble">${esc(m.text)}</div>`}</div>
       <div class="time">${hm(d)}</div></div>`;
     lastDay = day; lastAuthor = m.author; lastTime = d;
@@ -1285,6 +1342,45 @@ $("wkBody").onclick = async e => {
   const w = workouts.find(x => x.id === it.dataset.id);
   if (w && w.author === me) openWk(w); else toast("내 기록만 수정할 수 있어요");
 };
+
+// ===== 출퇴근 출발·도착 알림 =====
+const MOVE_URL = "https://asia-northeast3-mongchibas-zip.cloudfunctions.net/move";
+let moveKey = "";
+function newKey(){ const a = new Uint8Array(15); crypto.getRandomValues(a); return [...a].map(b => b.toString(36).padStart(2,"0")).join("").slice(0,24); }
+function moveUrl(ev){
+  const p = ev === "start" ? [$("mvStartPlace").value.trim() || "회사", $("mvStartEta").value] : [$("mvArrPlace").value.trim() || "운정중앙역", $("mvArrEta").value];
+  const qs = new URLSearchParams({ who: me, key: moveKey, ev, place: p[0] }); if (+p[1] > 0) qs.set("eta", Math.round(+p[1]));
+  return MOVE_URL + "?" + qs.toString();
+}
+function renderMoveUrls(){
+  $("mvStartUrl").textContent = moveUrl("start"); $("mvArrUrl").textContent = moveUrl("arrive");
+  store.set("mcb_move_" + me, JSON.stringify({ sp:$("mvStartPlace").value, se:$("mvStartEta").value, ap:$("mvArrPlace").value, ae:$("mvArrEta").value }));
+}
+$("moveSet").onclick = async () => {
+  $("meModal").classList.remove("on");
+  let saved = {}; try { saved = JSON.parse(store.get("mcb_move_" + me) || "{}"); } catch(e){}
+  $("mvStartPlace").value = saved.sp ?? "회사"; $("mvStartEta").value = saved.se ?? "50";
+  $("mvArrPlace").value = saved.ap ?? "운정중앙역"; $("mvArrEta").value = saved.ae ?? "10";
+  try {
+    const ref = doc(db,"moveKeys",me), s = await getDoc(ref);
+    moveKey = s.exists() && s.data().key ? s.data().key : newKey();
+    if (!s.exists() || !s.data().key) await setDoc(ref, { key: moveKey, member: me }, { merge: true });
+  } catch(e){ toast("개인 키 만들기 실패: " + e.code); return; }
+  renderMoveUrls(); $("moveModal").classList.add("on");
+};
+["mvStartPlace","mvStartEta","mvArrPlace","mvArrEta"].forEach(id => $(id).addEventListener("input", renderMoveUrls));
+$("moveClose").onclick = () => $("moveModal").classList.remove("on");
+$("moveModal").addEventListener("click", async e => {
+  const c = e.target.closest("[data-copy]"), t = e.target.closest("[data-test]");
+  if (c) { const u = moveUrl(c.dataset.copy);
+    try { await navigator.clipboard.writeText(u); toast("주소를 복사했어요"); }
+    catch(err){ const r = document.createRange(); r.selectNodeContents($(c.dataset.copy==="start"?"mvStartUrl":"mvArrUrl")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("주소를 길게 눌러 복사해 주세요"); } }
+  if (t) { t.disabled = true;
+    try { const r = await fetch(moveUrl(t.dataset.test)); const txt = await r.text(); toast(r.ok ? "단톡방에 보냈어요 ✔" : "실패: " + txt); }
+    catch(err){ toast("보내기 실패 (발송 프로그램을 아직 안 올렸을 수 있어요)"); }
+    finally { setTimeout(() => t.disabled = false, 3000); } }
+  if (e.target === $("moveModal")) $("moveModal").classList.remove("on");
+});
 
 // ===== 공지 =====
 // ===== 프로필 사진 =====

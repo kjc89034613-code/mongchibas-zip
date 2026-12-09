@@ -49,7 +49,9 @@ exports.notifyMessage = onDocumentCreated("messages/{id}", async event => {
   const what = m.type === "image" ? "📷 사진을 보냈어요"
              : m.type === "poll"  ? "🗳 투표: " + cut(m.text, 60)
              : cut(m.text);
-  const data = room === "family"
+  const data = m.type === "move"
+    ? { title: "📍 이동 알림", body: m.text }
+    : room === "family"
     ? { title: "💬 가족 단톡방", body: `${role(m.author)}: ${what}` }
     : { title: `💬 ${role(m.author)}`, body: what };
   await sendTo(to, { ...data, room, tag: "room-" + room });
@@ -75,4 +77,28 @@ exports.notifyNotice = onDocumentCreated("notices/{id}", async event => {
     body: cut(n.title, 60),
     page: "notice", tag: "notice-" + event.params.id,
   });
+});
+
+// 4) 출발·도착 알림 받기 (휴대폰 자동화가 여는 주소)
+//    예) .../move?who=dad&key=개인키&ev=start&place=회사&eta=50
+const { onRequest } = require("firebase-functions/v2/https");
+exports.move = onRequest({ cors: true }, async (req, res) => {
+  const q = { ...req.query, ...(typeof req.body === "object" ? req.body : {}) };
+  const who = String(q.who || ""), key = String(q.key || ""), ev = String(q.ev || "start");
+  const place = cut(q.place || "", 20), eta = Math.max(0, Math.min(600, parseInt(q.eta, 10) || 0));
+  if (!MEMBERS[who] || !key) { res.status(400).send("잘못된 주소예요"); return; }
+  const db = admin.firestore();
+  const k = await db.collection("moveKeys").doc(who).get();
+  if (!k.exists || k.data().key !== key) { res.status(403).send("개인 키가 맞지 않아요"); return; }
+  // 같은 알림이 짧은 시간에 여러 번 오는 것 막기 (3분)
+  const last = k.data()["last_" + ev] || 0;
+  if (Date.now() - last < 3 * 60 * 1000) { res.send("OK (중복 무시)"); return; }
+  await k.ref.update({ ["last_" + ev]: Date.now() });
+  const r = role(who);
+  const text = ev === "arrive"
+    ? `🏠 ${r} ${place || "도착지"} 도착${eta ? ` · 약 ${eta}분 후 집에 와요` : " · 곧 집에 와요"}`
+    : `🚶 ${r} ${place || "출발지"} 출발${eta ? ` · 약 ${eta}분 후 도착` : ""}`;
+  await db.collection("messages").add({ author: who, room: "family", type: "move", ev, place, eta, text,
+    createdAt: admin.firestore.FieldValue.serverTimestamp() });
+  res.send("OK");
 });
