@@ -490,6 +490,21 @@
   .mv-guide summary{font-weight:700;cursor:pointer}
   .mv-guide ol{margin:8px 0 2px;padding-left:20px;line-height:1.6}
   .mv-note{margin:8px 2px 4px;font-size:12px}
+
+  /* 단톡방 제목줄 오른쪽 아이콘 */
+  .notice-bar,.poll-bar{display:none!important}
+  .room-act{display:flex;gap:6px;margin-left:auto;align-items:center}
+  .room-act:empty{display:none}
+  .ra-btn{position:relative;border:none;width:40px;height:38px;border-radius:12px;display:grid;place-items:center;padding:0}
+  .ra-notice{background:#fff1e6}
+  .ra-poll{background:#f1ecfe}
+  .ra-btn .mega{width:22px;height:22px}
+  .ra-btn .ballot{width:23px;height:23px}
+  .ra-n{position:absolute;top:-5px;right:-5px;font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#9aa19a;color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+  .ra-n.new{background:#e2583e}
+  .ra-n.vote{background:#7c4fe6}
+  .ps-new{width:auto!important;border-radius:10px!important;background:#f1ecfe!important;color:#6d3fe0!important;font-weight:700;font-size:12.5px!important;padding:0 12px;margin-left:auto;margin-right:6px}
+  .ps-head h2{flex:1}
 </style>
 </head>
 <body>
@@ -505,13 +520,14 @@
   <div class="panel">
   <header>
     <div class="head-l"><button class="head-back" id="headBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="pageTitle">채팅</h1></div>
-    <button class="head-btn" id="headAdd" title="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div class="room-act" id="roomActM"></div>
+    <button class="head-btn" id="headAdd" title="추가" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </header>
 
   <main>
     <!-- 채팅 -->
     <section class="page on" id="page-chat">
-      <div class="col-head"><button class="head-back" id="chatBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="chatTitle">채팅</h2></div>
+      <div class="col-head"><button class="head-back" id="chatBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="chatTitle">채팅</h2><div class="room-act" id="roomActW"></div></div>
       <div class="room-list" id="roomList"></div>
       <div class="notice-bar" id="noticeBar"></div>
       <div class="poll-bar" id="pollBar"></div>
@@ -653,7 +669,7 @@
 <!-- 투표 현황 -->
 <div class="modal-bg" id="pollStatus">
   <div class="modal ps-modal">
-    <div class="ps-head"><h2>투표 현황</h2><button id="pollStatusClose" title="닫기">✕</button></div>
+    <div class="ps-head"><h2>투표 현황</h2><button class="ps-new" id="pollStatusNew">＋ 새 투표</button><button id="pollStatusClose" title="닫기">✕</button></div>
     <div id="pollStatusBody"></div>
   </div>
 </div>
@@ -804,7 +820,7 @@ document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   curPage = b.dataset.page;
   document.querySelectorAll(".rail .tab").forEach(x => x.classList.toggle("on", x===b));
   $("pageTitle").textContent = TITLES[curPage];
-  $("headAdd").style.visibility = (curPage==="cal"||curPage==="notice"||curPage==="workout") ? "visible" : "hidden";
+  { const on = curPage==="cal"||curPage==="notice"||curPage==="workout"; $("headAdd").style.visibility = on ? "visible" : "hidden"; $("headAdd").style.display = on ? "" : "none"; }
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-"+curPage));
   if (curPage === "chat") closeRoom();
   else { curRoom = null; $("page-chat").classList.remove("in-room"); $("headBack").style.display = "none"; syncRoomLayout(); }
@@ -871,7 +887,7 @@ function syncRoomLayout(){ document.body.classList.toggle("room-open", curPage =
 function closeRoom(){
   curRoom = null; $("page-chat").classList.remove("in-room");
   $("chatTitle").textContent = "채팅"; $("chatBack").style.display = "none";
-  $("pageTitle").textContent = "채팅"; $("headBack").style.display = "none"; renderRooms(); syncRoomLayout();
+  $("pageTitle").textContent = "채팅"; $("headBack").style.display = "none"; renderRooms(); syncRoomLayout(); renderRoomActions();
 }
 $("headBack").onclick = closeRoom; $("chatBack").onclick = closeRoom;
 document.querySelectorAll(".col-head [data-add]").forEach(b => b.onclick = () => $(b.dataset.add).click());
@@ -925,33 +941,29 @@ function scrollChat(){ const l=$("chatList"); l.scrollTop = l.scrollHeight; }
 // ===== 단톡방 위 고정 투표 바 =====
 const BALLOT = `<svg class="ballot" viewBox="0 0 24 24"><path d="M6.5 3.5h11a2 2 0 0 1 2 2v12.5h-15V5.5a2 2 0 0 1 2-2z" fill="#8b5cf6"/><rect x="2.5" y="17.2" width="19" height="3.3" rx="1.65" fill="#8b5cf6"/><path d="M8.6 10.6l2.4 2.4 4.4-4.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 // ===== 단톡방 위 공지사항 바 =====
-function renderNoticeBar(){
-  const bar = $("noticeBar"); if (!bar) return;
-  if (curRoom !== "family" || !notices.length) { bar.style.display = "none"; return; }
-  const sn = +(store.get("mcb_seen_nt")||0);
-  const unread = notices.filter(n => n.author !== me && +n.date > sn).length;
-  const top = [...notices].sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || b.date-a.date)[0];
-  bar.style.display = "flex";
-  bar.innerHTML = `<span class="nb-ic"><svg class="mega" viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg></span><b>공지사항</b>
-    <i class="nb-cnt ${unread?"new":""}">${unread || notices.length}</i>
-    <span class="nb-txt">${esc(top.title)}</span><i class="pb-arrow">›</i>`;
+function renderNoticeBar(){ renderRoomActions(); }
+// 단톡방 제목줄 오른쪽: 공지사항 · 투표 아이콘
+function renderRoomActions(){
+  const show = curRoom === "family" && (curPage === "chat" || isWide());
+  let html = "";
+  if (show) {
+    const sn = +(store.get("mcb_seen_nt")||0);
+    const unread = notices.filter(n => n.author !== me && +n.date > sn).length;
+    const openPolls = roomMsgs("family").filter(m => m.type === "poll" && !m.closed).length;
+    html = `<button class="ra-btn ra-notice" title="공지사항"><svg class="mega" viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg>${unread ? `<i class="ra-n new">${unread}</i>` : notices.length ? `<i class="ra-n">${notices.length}</i>` : ""}</button>
+      <button class="ra-btn ra-poll" title="투표">${BALLOT}${openPolls ? `<i class="ra-n vote">${openPolls}</i>` : ""}</button>`;
+  }
+  ["roomActM","roomActW"].forEach(id => { const el = $(id); if (el) el.innerHTML = html; });
 }
-$("noticeBar").onclick = () => {
-  if (isWide()) { const col = $("page-notice"); col.classList.add("flash-col"); setTimeout(() => col.classList.remove("flash-col"), 900); markNoticeSeen(); return; }
-  document.querySelector('.rail .tab[data-page="notice"]').click();
-};
+document.addEventListener("click", e => {
+  if (e.target.closest(".ra-notice")) {
+    if (isWide()) { const col = $("page-notice"); col.classList.add("flash-col"); setTimeout(() => col.classList.remove("flash-col"), 900); markNoticeSeen(); return; }
+    document.querySelector('.rail .tab[data-page="notice"]').click(); return;
+  }
+  if (e.target.closest(".ra-poll")) { renderPollStatus(); $("pollStatus").classList.add("on"); }
+});
 function renderPollBar(){
-  renderNoticeBar();
-  const bar = $("pollBar");
-  if (curRoom !== "family") { bar.style.display = "none"; return; }
-  const polls = roomMsgs("family").filter(m => m.type === "poll");
-  const open = polls.filter(m => !m.closed), last = open[open.length-1];
-  const voters = last ? Object.keys(last.votes||{}).filter(k => (last.votes[k]||[]).length).length : 0;
-  bar.style.display = "flex";
-  bar.innerHTML = `<button class="pb-icon" title="투표 만들기">${BALLOT}</button>
-    <button class="pb-main"><b>투표</b>
-      <span>${last ? esc(last.text) + ` · ${voters}명 참여` + (open.length>1?` 외 ${open.length-1}개`:"") : polls.length ? "진행 중인 투표가 없어요 · 지난 투표 보기" : "아이콘을 눌러 투표를 만들어 보세요"}</span>
-      <i class="pb-arrow">›</i></button>`;
+  renderRoomActions();
   if ($("pollStatus").classList.contains("on")) renderPollStatus();
 }
 $("pollBar").onclick = e => {
@@ -967,6 +979,7 @@ function renderPollStatus(){
 }
 $("pollStatusBody").addEventListener("click", handlePollClick);
 $("pollStatusClose").onclick = () => $("pollStatus").classList.remove("on");
+$("pollStatusNew").onclick = () => { $("pollStatus").classList.remove("on"); openPollModal(); };
 $("pollStatus").onclick = e => { if (e.target === $("pollStatus")) $("pollStatus").classList.remove("on"); };
 function renderChat(){
   renderPollBar();
