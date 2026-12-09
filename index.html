@@ -457,6 +457,22 @@
     #page-chat .composer{grid-row:5!important}
     #page-chat .room-list{grid-row:1 / 6!important}
   }
+
+  /* 휴대폰 대화방: 메뉴를 입력칸 아래 가로로 */
+  @media (max-width:1099px){
+    body.room-open .app{flex-direction:column}
+    body.room-open .panel{order:1;flex:1;min-height:0}
+    body.room-open .rail{order:2;width:100%;flex-direction:row;justify-content:space-around;align-items:center;gap:0;
+      padding:4px 6px calc(4px + var(--safe-b));border-top:1px solid #dcdfda}
+    body.room-open .rail .tab{width:52px;height:42px}
+    body.room-open .rail .tab svg{width:24px;height:24px}
+    body.room-open .rail-gap{display:none}
+    body.room-open .rail .me-chip{flex-direction:row;gap:0}
+    body.room-open #meName{display:none}
+    body.room-open .rail .me-chip .avatar{width:30px;height:30px}
+    body.room-open .composer{padding-bottom:8px}
+    body.room-open .dotb{top:6px;right:12px}
+  }
 </style>
 </head>
 <body>
@@ -736,7 +752,7 @@ document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   $("headAdd").style.visibility = (curPage==="cal"||curPage==="notice"||curPage==="workout") ? "visible" : "hidden";
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-"+curPage));
   if (curPage === "chat") closeRoom();
-  else { curRoom = null; $("headBack").style.display = "none"; }
+  else { curRoom = null; $("page-chat").classList.remove("in-room"); $("headBack").style.display = "none"; syncRoomLayout(); }
   if (curPage === "notice") markNoticeSeen();
 });
 
@@ -793,12 +809,14 @@ function openRoom(key){
   $("chatBack").style.display = "grid";
   $("pageTitle").innerHTML = esc(roomName(key)) + (key==="family" ? ` <small class="cnt">${Object.keys(MEMBERS).length}</small>` : "");
   $("headBack").style.display = "grid";
-  $("chatList").dataset.first = ""; renderChat(); markChatSeen(); scrollChat();
+  $("chatList").dataset.first = ""; renderChat(); markChatSeen(); syncRoomLayout(); scrollChat();
 }
+// 휴대폰에서 대화방을 열면 왼쪽 메뉴를 입력칸 아래 가로 메뉴로 옮겨 대화창을 넓게
+function syncRoomLayout(){ document.body.classList.toggle("room-open", curPage === "chat" && !!curRoom); }
 function closeRoom(){
   curRoom = null; $("page-chat").classList.remove("in-room");
   $("chatTitle").textContent = "채팅"; $("chatBack").style.display = "none";
-  $("pageTitle").textContent = "채팅"; $("headBack").style.display = "none"; renderRooms();
+  $("pageTitle").textContent = "채팅"; $("headBack").style.display = "none"; renderRooms(); syncRoomLayout();
 }
 $("headBack").onclick = closeRoom; $("chatBack").onclick = closeRoom;
 document.querySelectorAll(".col-head [data-add]").forEach(b => b.onclick = () => $(b.dataset.add).click());
