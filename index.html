@@ -342,13 +342,30 @@
     .scroll,.room-list{padding-top:10px}
     .composer{padding-bottom:10px}
   }
+
+  /* ===== 채팅 목록 = 가족 목록 ===== */
+  .room.me-row{padding:10px 10px 14px}
+  .room.me-row .avatar{width:58px;height:58px}
+  .room.me-row .room-txt b{font-size:17px}
+  .room-list .fam-sec{margin:4px 10px 4px}
+  .room-list .usage{margin-top:18px}
+  @media (min-width:1100px){
+    main{grid-template-columns:300px minmax(380px,1.4fr) minmax(330px,1fr) minmax(300px,.9fr)}
+    #page-chat,#page-chat.on{grid-column:1 / 3;display:grid!important;grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#fff}
+    #page-chat .col-head{grid-column:2;grid-row:1}
+    #page-chat .room-list{display:block!important;grid-column:1;grid-row:1 / 4;border-right:1px solid var(--line);padding-top:0;overflow-y:auto;background:#fff}
+    #page-chat .room-list::before{content:"채팅";display:flex;align-items:center;min-height:64px;box-sizing:border-box;margin:0 -10px 8px;padding:12px 20px 10px;font-size:18px;font-weight:800;letter-spacing:-.4px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:2}
+    #page-chat .chat-list{display:block!important;grid-column:2;grid-row:2;background:#eef1ed;overflow-y:auto}
+    #page-chat .composer{display:flex!important;grid-column:2;grid-row:3}
+    #page-chat .head-back{display:none!important}
+    .room.on{background:#eef1ed}
+  }
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="rail">
-    <button class="tab on" data-page="family" title="가족"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.3"/><path d="M3.8 21c0-4.6 3.7-7.6 8.2-7.6s8.2 3 8.2 7.6z"/></svg></button>
-    <button class="tab" data-page="chat" title="채팅"><svg viewBox="0 0 24 24"><path d="M12 3.2c-5.1 0-9.2 3.3-9.2 7.4 0 2.6 1.7 4.9 4.2 6.2l-1 3.8c-.1.4.3.7.6.5l4.4-2.9c.3 0 .7.1 1 .1 5.1 0 9.2-3.3 9.2-7.4S17.1 3.2 12 3.2z"/></svg><i class="dotb" id="chatBadge"></i></button>
+    <button class="tab on" data-page="chat" title="채팅"><svg viewBox="0 0 24 24"><path d="M12 3.2c-5.1 0-9.2 3.3-9.2 7.4 0 2.6 1.7 4.9 4.2 6.2l-1 3.8c-.1.4.3.7.6.5l4.4-2.9c.3 0 .7.1 1 .1 5.1 0 9.2-3.3 9.2-7.4S17.1 3.2 12 3.2z"/></svg><i class="dotb" id="chatBadge"></i></button>
     <button class="tab" data-page="cal" title="일정"><svg viewBox="0 0 24 24"><path d="M6 4.5h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3z"/><path class="cut" d="M3 9.5h18"/><rect x="7" y="2.3" width="2" height="4.4" rx="1"/><rect x="15" y="2.3" width="2" height="4.4" rx="1"/></svg></button>
     <button class="tab" data-page="notice" title="공지"><svg viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg><i class="dotb" id="ntBadge"></i></button>
     <div class="rail-gap"></div>
@@ -356,18 +373,13 @@
   </aside>
   <div class="panel">
   <header>
-    <div class="head-l"><button class="head-back" id="headBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="pageTitle">가족</h1></div>
+    <div class="head-l"><button class="head-back" id="headBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="pageTitle">채팅</h1></div>
     <button class="head-btn" id="headAdd" title="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </header>
 
   <main>
     <!-- 채팅 -->
-    <section class="page on" id="page-family">
-      <div class="col-head"><h2>가족</h2></div>
-      <div class="scroll fam" id="famList"></div>
-    </section>
-
-    <section class="page" id="page-chat">
+    <section class="page on" id="page-chat">
       <div class="col-head"><button class="head-back" id="chatBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="chatTitle">채팅</h2></div>
       <div class="room-list" id="roomList"></div>
       <div class="chat-list" id="chatList"></div>
@@ -572,8 +584,8 @@ function renderMe(){ if(!me) return; $("meAvatar").outerHTML = avatar(me, 'id="m
 if (!me || !MEMBERS[me]) $("whoScreen").classList.add("on"); else renderMe();
 
 // ===== 탭 =====
-let curPage = "family";
-const TITLES = { family: "가족", chat: "채팅", cal: "일정", notice: "공지사항" };
+let curPage = "chat";
+const TITLES = { chat: "채팅", cal: "일정", notice: "공지사항" };
 $("headAdd").onclick = () => { if (curPage==="cal") $("addEvBtn").click(); else if (curPage==="notice") $("addNtBtn").click(); };
 document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   curPage = b.dataset.page;
@@ -587,21 +599,7 @@ document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
 });
 
 // ===== 가족 목록 (카톡 친구 목록처럼) =====
-function renderFamily(){
-  if (!me || !MEMBERS[me]) return;
-  const row = (id, big) => { const m = MEMBERS[id];
-    return `<button class="fam-row ${big?"big":""}" data-id="${id}">
-      ${avatar(id)}
-      <span class="fam-txt"><b>${m.name}</b><small>${m.role}${big?" · 나":""}</small></span></button>`; };
-  const others = Object.keys(MEMBERS).filter(id => id !== me);
-  $("famList").innerHTML = row(me, true)
-    + `<div class="fam-sec">단톡방 1</div>
-       <button class="fam-row" data-room="family">${roomAvatar("family")}
-         <span class="fam-txt"><b>가족 단톡방 <small class="cnt">${Object.keys(MEMBERS).length}</small></b><small>가족 모두가 함께하는 대화방</small></span></button>`
-    + `<div class="fam-sec">가족 ${others.length}</div>` + others.map(id => row(id)).join("")
-    + (me === "dad" ? `<div class="usage" id="usage"></div>` : "");
-  if (me === "dad") { watchUsage(); renderUsage(); } else stopUsage();
-}
+function renderFamily(){ renderRooms(); }
 // ===== 사진 저장공간 (구자천에게만 보임) =====
 let usedBytes = 0, unsubUsage = null;
 function watchUsage(){
@@ -631,11 +629,6 @@ async function recountUsage(){
     toast("저장공간을 다시 계산했어요");
   } catch(e){ toast("계산 실패: " + (e.code || e.message)); btn.disabled = false; btn.textContent = "다시 계산"; }
 }
-$("famList").onclick = e => { const r = e.target.closest(".fam-row"); if (!r) return;
-  if (r.dataset.room) { document.querySelector('.rail .tab[data-page="chat"]').click(); openRoom(r.dataset.room); return; }
-  if (r.dataset.id === me) { $("meModal").classList.add("on"); return; }
-  document.querySelector('.rail .tab[data-page="chat"]').click(); openRoom(dmKey(me, r.dataset.id)); };
-renderFamily();
 
 // ===== 채팅 =====
 let messages = [], curRoom = null;
@@ -672,14 +665,28 @@ function renderRooms(){
   const rooms = myRooms().map(k => { const ms = roomMsgs(k); return { k, last: ms[ms.length-1], n: unreadOf(k) }; });
   rooms.sort((a,b) => (a.k==="family"?-1:b.k==="family"?1:0) || (+(b.last?.date||0)) - (+(a.last?.date||0)));
   const when = d => { if (!d) return ""; const t=new Date(); return ymd(d)===ymd(t) ? hm(d) : `${d.getMonth()+1}월 ${d.getDate()}일`; };
-  $("roomList").innerHTML = rooms.map(r => `<button class="room" data-k="${r.k}">
+  const roomRow = r => `<button class="room ${r.k===curRoom?"on":""}" data-k="${r.k}">
       ${roomAvatar(r.k)}
       <span class="room-txt"><b>${esc(roomName(r.k))}${r.k==="family"?` <small class="cnt">${Object.keys(MEMBERS).length}</small>`:""}</b>
         <small>${r.last ? (r.last.type==="image" ? "사진" : r.last.type==="poll" ? "투표: " + esc(r.last.text) : esc(r.last.text)) : (r.k==="family" ? "가족 모두가 함께하는 대화방" : "대화를 시작해 보세요")}</small></span>
       <span class="room-meta"><small>${when(r.last?.date)}</small>${r.n?`<i class="unread">${r.n>99?"99+":r.n}</i>`:""}</span>
-    </button>`).join("");
+    </button>`;
+  const m = MEMBERS[me], dms = rooms.filter(r => r.k !== "family");
+  $("roomList").innerHTML =
+      `<button class="room me-row" data-me="1">${avatar(me)}
+         <span class="room-txt"><b>${m.name}</b><small>${m.role} · 나</small></span></button>`
+    + `<div class="fam-sec">단톡방 1</div>` + roomRow(rooms.find(r => r.k === "family"))
+    + `<div class="fam-sec">가족 ${dms.length}</div>` + dms.map(roomRow).join("")
+    + (me === "dad" ? `<div class="usage" id="usage"></div>` : "");
+  if (me === "dad") { watchUsage(); renderUsage(); } else stopUsage();
 }
-$("roomList").onclick = e => { const r = e.target.closest(".room"); if (r) openRoom(r.dataset.k); };
+$("roomList").onclick = e => { const r = e.target.closest(".room"); if (!r) return;
+  if (r.dataset.me) { $("meModal").classList.add("on"); return; }
+  openRoom(r.dataset.k); };
+// 넓은 화면에서는 항상 대화방을 하나 열어 둠
+const wideMQ = window.matchMedia("(min-width: 1100px)");
+const ensureWideRoom = () => { if (wideMQ.matches && !curRoom && me) openRoom("family"); };
+wideMQ.addEventListener("change", ensureWideRoom);
 const chatInput = $("chatInput");
 chatInput.oninput = () => {
   $("sendBtn").disabled = !chatInput.value.trim();
@@ -841,7 +848,7 @@ $("viewerClose").onclick = () => { $("viewer").classList.remove("on"); $("viewer
 
 onSnapshot(query(collection(db,"messages"), orderBy("createdAt","desc"), limit(150)), snap => {
   messages = snap.docs.map(d => { const x = d.data({serverTimestamps:"estimate"}); return { id:d.id, ...x, date: toDate(x.createdAt) }; }).reverse();
-  renderChat(); renderRooms();
+  renderChat(); renderRooms(); ensureWideRoom();
   if ((curPage === "chat" || isWide()) && curRoom && document.visibilityState === "visible") markChatSeen(); else updateBadges();
 }, err => { $("chatList").innerHTML = `<div class="empty">연결 오류 😢<br>${esc(err.code)}</div>`; });
 
