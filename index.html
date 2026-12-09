@@ -258,7 +258,7 @@
   /* 사진 */
   .photo-btn{width:40px;height:40px;border:none;background:none;color:var(--sub);flex-shrink:0;display:grid;place-items:center}
   .photo-btn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-  .photo{display:block;max-width:210px;max-height:280px;border-radius:14px;background:#dfe3dd;object-fit:cover;cursor:zoom-in}
+  .photo{display:block;max-width:min(210px,50vw);max-height:280px;border-radius:14px;background:#dfe3dd;object-fit:cover;cursor:zoom-in}
   .viewer{position:fixed;inset:0;background:#000;z-index:80;display:none;flex-direction:column}
   .viewer.on{display:flex}
   .viewer-top{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;color:#fff;font-size:13px}
@@ -293,6 +293,55 @@
   .menu-list button{border:none;background:#fff;text-align:left;padding:15px 16px;font-size:15px;color:var(--ink);border-bottom:1px solid var(--line)}
   .menu-list button:last-child{border-bottom:none}
   .menu-list button:active{background:#f2f3f1}
+
+  /* ===== 첨부 메뉴 / 투표 ===== */
+  .composer{position:relative}
+  .attach-menu{position:absolute;left:10px;bottom:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;display:none;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.08);z-index:5}
+  .attach-menu.on{display:flex}
+  .attach-menu button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px;border-radius:10px;font-size:12px;color:var(--ink)}
+  .attach-menu button:active{background:#f2f3f1}
+  .attach-menu svg{width:24px;height:24px;stroke:var(--main);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .opt-row{display:flex;gap:6px;margin-bottom:6px}
+  .opt-row input{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none}
+  .opt-row input:focus{border-color:var(--main)}
+  .opt-del{border:none;background:#f3f4f2;border-radius:10px;width:40px;color:var(--sub)}
+  .add-opt{border:1px dashed #cfd4ce;background:none;border-radius:12px;width:100%;padding:9px;color:var(--main);font-size:14px;margin-top:2px}
+  .poll{background:#fff;border-radius:16px;padding:14px;width:min(250px,50vw);max-width:100%}
+  .msg.mine .poll{border:1px solid #cfdcd3}
+  .poll-tag{font-size:11.5px;color:var(--main);font-weight:700;margin-bottom:4px}
+  .poll.closed .poll-tag{color:var(--sub)}
+  .poll-q{font-size:15px;font-weight:700;margin-bottom:10px;line-height:1.4;word-break:break-word}
+  .poll-opt{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;margin-bottom:6px;text-align:left;font-size:14px;color:var(--ink)}
+  .poll-opt i{position:absolute;left:0;top:0;bottom:0;background:#e9efea;z-index:0;transition:width .3s}
+  .poll-opt.top i{background:#dbe6de}
+  .poll-opt > span,.poll-opt > b{position:relative;z-index:1}
+  .po-check{width:16px;height:16px;border-radius:50%;border:1.5px solid #b9c0b8;flex-shrink:0;background:#fff}
+  .poll-opt.sel{border-color:var(--main)}
+  .poll-opt.sel .po-check{background:var(--main);border-color:var(--main);box-shadow:inset 0 0 0 3px #fff}
+  .po-txt{flex:1;min-width:0;word-break:break-word}
+  .po-who{display:flex;gap:2px}
+  .mini{width:16px;height:16px;border-radius:5px;color:#fff;font-size:9px;font-weight:800;display:grid;place-items:center}
+  .po-n{font-size:13px;color:var(--sub);min-width:12px;text-align:right}
+  .poll-opt:disabled{cursor:default}
+  .poll-foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-top:4px}
+  .poll-close{border:none;background:#eef0ec;border-radius:8px;padding:5px 10px;font-size:12px;color:var(--ink)}
+
+  /* ===== 넓은 화면(PC): 가족·채팅·일정·공지를 한 화면에 ===== */
+  .col-head{display:none}
+  @media (min-width:1100px){
+    .app{max-width:none}
+    .rail,.panel > header{display:none}
+    main{display:grid;grid-template-columns:280px minmax(360px,1.25fr) minmax(330px,1fr) minmax(300px,.9fr);overflow:hidden}
+    .page,.page.on{position:relative;inset:auto;display:flex;min-width:0;min-height:0;border-right:1px solid var(--line);background:#fff}
+    .page:last-child{border-right:none}
+    #page-chat.in-room{background:#eef1ed}
+    .col-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:64px;box-sizing:border-box;padding:12px 16px 10px 20px;background:#fff;border-bottom:1px solid var(--line);flex-shrink:0}
+    .col-head h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.4px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .col-head .head-btn{visibility:visible}
+    .col-head .head-back{margin-left:-6px}
+    .scroll,.room-list{padding-top:10px}
+    .composer{padding-bottom:10px}
+  }
 </style>
 </head>
 <body>
@@ -314,14 +363,20 @@
   <main>
     <!-- 채팅 -->
     <section class="page on" id="page-family">
+      <div class="col-head"><h2>가족</h2></div>
       <div class="scroll fam" id="famList"></div>
     </section>
 
     <section class="page" id="page-chat">
+      <div class="col-head"><button class="head-back" id="chatBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="chatTitle">채팅</h2></div>
       <div class="room-list" id="roomList"></div>
       <div class="chat-list" id="chatList"></div>
       <div class="composer">
-        <button class="photo-btn" id="photoBtn" title="사진 보내기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="attach-menu" id="attachMenu">
+          <button id="attPhoto"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>사진</button>
+          <button id="attPoll"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>투표</button>
+        </div>
+        <button class="photo-btn" id="photoBtn" title="사진·투표"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <input type="file" id="photoInput" accept="image/*,application/octet-stream" multiple hidden>
         <textarea id="chatInput" rows="1" placeholder="메시지 입력"></textarea>
         <button class="send" id="sendBtn" disabled><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
@@ -330,6 +385,7 @@
 
     <!-- 일정 -->
     <section class="page" id="page-cal">
+      <div class="col-head"><h2>일정</h2><button class="head-btn" data-add="addEvBtn" title="일정 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="scroll">
         <div class="cal-head">
           <button id="prevM">‹</button><b id="monthLabel"></b><button id="nextM">›</button>
@@ -343,6 +399,7 @@
 
     <!-- 공지 -->
     <section class="page" id="page-notice">
+      <div class="col-head"><h2>공지사항</h2><button class="head-btn" data-add="addNtBtn" title="공지 쓰기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="scroll" id="noticeList"></div>
       <button class="fab" id="addNtBtn">＋ 공지 쓰기</button>
     </section>
@@ -374,6 +431,21 @@
       <button class="btn-del" id="evDel">삭제</button>
       <button class="btn-sub" id="evCancel">취소</button>
       <button class="btn-main" id="evSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 투표 만들기 -->
+<div class="modal-bg" id="pollModal">
+  <div class="modal">
+    <h2>투표 만들기</h2>
+    <div class="field"><label>질문</label><input id="pollQ" maxlength="60" placeholder="예: 이번 주말 저녁 메뉴는?"></div>
+    <div class="field"><label>항목</label><div id="pollOpts"></div>
+      <button class="add-opt" id="pollAddOpt">＋ 항목 추가</button></div>
+    <label class="check"><input type="checkbox" id="pollMulti"> 여러 개 선택 가능</label>
+    <div class="btns">
+      <button class="btn-sub" id="pollCancel">취소</button>
+      <button class="btn-main" id="pollSave">올리기</button>
     </div>
   </div>
 </div>
@@ -579,17 +651,22 @@ function roomAvatar(key){
   if (key!=="family") return avatar(roomOther(key));
   return `<span class="avatar group">${Object.keys(MEMBERS).map(id=>`<span style="--c:${MEMBERS[id].color}">${pic(id)}</span>`).join("")}</span>`;
 }
+const isWide = () => window.matchMedia("(min-width: 1100px)").matches;
 function openRoom(key){
   curRoom = key; $("page-chat").classList.add("in-room");
+  $("chatTitle").innerHTML = esc(roomName(key)) + (key==="family" ? ` <small class="cnt">${Object.keys(MEMBERS).length}</small>` : "");
+  $("chatBack").style.display = "grid";
   $("pageTitle").innerHTML = esc(roomName(key)) + (key==="family" ? ` <small class="cnt">${Object.keys(MEMBERS).length}</small>` : "");
   $("headBack").style.display = "grid";
   $("chatList").dataset.first = ""; renderChat(); markChatSeen(); scrollChat();
 }
 function closeRoom(){
   curRoom = null; $("page-chat").classList.remove("in-room");
+  $("chatTitle").textContent = "채팅"; $("chatBack").style.display = "none";
   $("pageTitle").textContent = "채팅"; $("headBack").style.display = "none"; renderRooms();
 }
-$("headBack").onclick = closeRoom;
+$("headBack").onclick = closeRoom; $("chatBack").onclick = closeRoom;
+document.querySelectorAll(".col-head [data-add]").forEach(b => b.onclick = () => $(b.dataset.add).click());
 function renderRooms(){
   if (!me) return;
   const rooms = myRooms().map(k => { const ms = roomMsgs(k); return { k, last: ms[ms.length-1], n: unreadOf(k) }; });
@@ -598,7 +675,7 @@ function renderRooms(){
   $("roomList").innerHTML = rooms.map(r => `<button class="room" data-k="${r.k}">
       ${roomAvatar(r.k)}
       <span class="room-txt"><b>${esc(roomName(r.k))}${r.k==="family"?` <small class="cnt">${Object.keys(MEMBERS).length}</small>`:""}</b>
-        <small>${r.last ? (r.last.type==="image" ? "사진" : esc(r.last.text)) : (r.k==="family" ? "가족 모두가 함께하는 대화방" : "대화를 시작해 보세요")}</small></span>
+        <small>${r.last ? (r.last.type==="image" ? "사진" : r.last.type==="poll" ? "투표: " + esc(r.last.text) : esc(r.last.text)) : (r.k==="family" ? "가족 모두가 함께하는 대화방" : "대화를 시작해 보세요")}</small></span>
       <span class="room-meta"><small>${when(r.last?.date)}</small>${r.n?`<i class="unread">${r.n>99?"99+":r.n}</i>`:""}</span>
     </button>`).join("");
 }
@@ -634,6 +711,7 @@ function renderChat(){
       <div class="col">${mine?"":`<div class="name">${mem.role}</div>`}
         ${m.type==="image"
           ? `<img class="photo" src="${esc(m.imageUrl)}" data-id="${m.id}" loading="lazy" alt="사진">`
+          : m.type==="poll" ? pollCard(m)
           : `<div class="bubble">${esc(m.text)}</div>`}</div>
       <div class="time">${hm(d)}</div></div>`;
     lastDay = day; lastAuthor = m.author; lastTime = d;
@@ -664,7 +742,10 @@ async function askDeleteMsg(id){
 
 // ===== 사진 보내기 (원본 그대로) =====
 const isImg = f => (f.type || "").startsWith("image/") || /\.(jpe?g|png|gif|webp|heic|heif|bmp)$/i.test(f.name || "");
-$("photoBtn").onclick = () => $("photoInput").click();
+$("photoBtn").onclick = e => { e.stopPropagation(); $("attachMenu").classList.toggle("on"); };
+document.addEventListener("click", e => { if (!e.target.closest("#attachMenu")) $("attachMenu").classList.remove("on"); });
+$("attPhoto").onclick = () => { $("attachMenu").classList.remove("on"); $("photoInput").click(); };
+$("attPoll").onclick = () => { $("attachMenu").classList.remove("on"); openPollModal(); };
 $("photoInput").onchange = async e => {
   const files = [...e.target.files]; e.target.value = "";
   if (!files.length || !curRoom) return;
@@ -694,6 +775,60 @@ async function uploadPhoto(file, n, total){
   finally { if (n === total) hideUp(); }
 }
 
+// ===== 투표 =====
+function optRow(v=""){ return `<div class="opt-row"><input maxlength="30" placeholder="항목" value="${esc(v)}"><button class="opt-del" title="삭제">✕</button></div>`; }
+function openPollModal(){
+  $("pollQ").value = ""; $("pollMulti").checked = false;
+  $("pollOpts").innerHTML = optRow() + optRow();
+  $("pollModal").classList.add("on"); setTimeout(() => $("pollQ").focus(), 50);
+}
+$("pollAddOpt").onclick = () => {
+  if ($("pollOpts").children.length >= 8) return toast("항목은 8개까지예요");
+  $("pollOpts").insertAdjacentHTML("beforeend", optRow());
+};
+$("pollOpts").onclick = e => { const b = e.target.closest(".opt-del"); if (!b) return;
+  if ($("pollOpts").children.length <= 2) return toast("항목은 2개 이상이어야 해요");
+  b.parentElement.remove(); };
+$("pollCancel").onclick = () => $("pollModal").classList.remove("on");
+$("pollSave").onclick = async () => {
+  const q = $("pollQ").value.trim();
+  const options = [...$("pollOpts").querySelectorAll("input")].map(i => i.value.trim()).filter(Boolean);
+  if (!q) return toast("질문을 입력해 주세요");
+  if (options.length < 2) return toast("항목을 2개 이상 입력해 주세요");
+  if (!curRoom) return;
+  try {
+    await addDoc(collection(db,"messages"), { author: me, room: curRoom, type: "poll", text: q, options,
+      multi: $("pollMulti").checked, votes: {}, closed: false, createdAt: serverTimestamp() });
+    $("pollModal").classList.remove("on");
+  } catch(e){ toast("투표 만들기 실패: " + e.code); }
+};
+function pollCard(m){
+  const votes = m.votes || {}, voters = Object.keys(votes).filter(k => (votes[k]||[]).length);
+  const mineSel = votes[me] || [];
+  const counts = (m.options||[]).map((_,i) => voters.filter(v => votes[v].includes(i)));
+  const maxN = Math.max(1, ...counts.map(c => c.length));
+  return `<div class="poll ${m.closed?"closed":""}" data-id="${m.id}">
+    <div class="poll-tag">투표${m.multi?" · 여러 개 선택":""}${m.closed?" · 마감":""}</div>
+    <div class="poll-q">${esc(m.text)}</div>
+    ${(m.options||[]).map((o,i) => `<button class="poll-opt ${mineSel.includes(i)?"sel":""} ${counts[i].length===maxN && voters.length?"top":""}" data-i="${i}" ${m.closed?"disabled":""}>
+        <i style="width:${voters.length ? counts[i].length/voters.length*100 : 0}%"></i>
+        <span class="po-check"></span><span class="po-txt">${esc(o)}</span>
+        <span class="po-who">${counts[i].map(v => `<span class="mini" style="background:${MEMBERS[v]?.color}">${MEMBERS[v]?.ch||"?"}</span>`).join("")}</span>
+        <b class="po-n">${counts[i].length}</b></button>`).join("")}
+    <div class="poll-foot"><span>${voters.length}명 참여</span>
+      ${m.author===me && !m.closed ? `<button class="poll-close" data-id="${m.id}">투표 마감</button>` : ""}</div>
+  </div>`;
+}
+$("chatList").addEventListener("click", async e => {
+  const close = e.target.closest(".poll-close");
+  if (close) { if (confirm("투표를 마감할까요?")) { try { await updateDoc(doc(db,"messages",close.dataset.id), { closed: true }); } catch(err){ toast("실패"); } } return; }
+  const opt = e.target.closest(".poll-opt"); if (!opt || opt.disabled) return;
+  const id = opt.closest(".poll").dataset.id, m = messages.find(x => x.id === id); if (!m) return;
+  const i = +opt.dataset.i, cur = (m.votes||{})[me] || [];
+  const next = m.multi ? (cur.includes(i) ? cur.filter(x => x!==i) : [...cur, i].sort()) : (cur.includes(i) ? [] : [i]);
+  try { await updateDoc(doc(db,"messages",id), { ["votes." + me]: next }); } catch(err){ toast("투표 실패: " + err.code); }
+});
+
 // ===== 사진 크게 보기 / 원본 저장 =====
 $("chatList").addEventListener("click", e => {
   const img = e.target.closest(".photo"); if (!img) return;
@@ -707,7 +842,7 @@ $("viewerClose").onclick = () => { $("viewer").classList.remove("on"); $("viewer
 onSnapshot(query(collection(db,"messages"), orderBy("createdAt","desc"), limit(150)), snap => {
   messages = snap.docs.map(d => { const x = d.data({serverTimestamps:"estimate"}); return { id:d.id, ...x, date: toDate(x.createdAt) }; }).reverse();
   renderChat(); renderRooms();
-  if (curPage === "chat" && curRoom && document.visibilityState === "visible") markChatSeen(); else updateBadges();
+  if ((curPage === "chat" || isWide()) && curRoom && document.visibilityState === "visible") markChatSeen(); else updateBadges();
 }, err => { $("chatList").innerHTML = `<div class="empty">연결 오류 😢<br>${esc(err.code)}</div>`; });
 
 // ===== 안 읽은 표시 =====
@@ -726,7 +861,7 @@ function updateBadges(){
 function setBadge(el,n){ el.style.display = n ? "block" : "none"; }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
-  if (curPage==="chat") markChatSeen(); if (curPage==="notice") markNoticeSeen();
+  if (curPage==="chat" || isWide()) markChatSeen(); if (curPage==="notice" || isWide()) markNoticeSeen();
 });
 
 // ===== 일정 =====
@@ -873,7 +1008,7 @@ $("pfpInput").onchange = async e => {
 onSnapshot(query(collection(db,"notices"), orderBy("createdAt","desc"), limit(50)), snap => {
   notices = snap.docs.map(d => { const x=d.data({serverTimestamps:"estimate"}); return { id:d.id, ...x, date: toDate(x.createdAt) }; });
   renderNotices();
-  if (curPage==="notice" && document.visibilityState==="visible") markNoticeSeen(); else updateBadges();
+  if ((curPage==="notice" || isWide()) && document.visibilityState==="visible") markNoticeSeen(); else updateBadges();
 }, err => toast("공지 불러오기 실패: " + err.code));
 function renderNotices(){
   const list = [...notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0) || b.date-a.date);
