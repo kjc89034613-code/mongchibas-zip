@@ -458,8 +458,9 @@
     #page-chat .room-list{grid-row:1 / 6!important}
   }
 
-  /* 휴대폰 대화방: 메뉴를 입력칸 아래 가로로 */
+  /* 휴대폰 대화방: 메뉴를 숨기고 대화창을 화면 전체로 (뒤로 가기로 목록 복귀) */
   @media (max-width:1099px){
+    body.room-open .rail{display:none!important}
     body.room-open .app{flex-direction:column}
     body.room-open .panel{order:1;flex:1;min-height:0}
     body.room-open .rail{order:2;width:100%;flex-direction:row;justify-content:space-around;align-items:center;gap:0;
@@ -470,7 +471,7 @@
     body.room-open .rail .me-chip{flex-direction:row;gap:0}
     body.room-open .rail .me-chip{display:none}
     body.room-open .rail .me-chip .avatar{width:30px;height:30px}
-    body.room-open .composer{padding-bottom:8px}
+    body.room-open .composer{padding-bottom:calc(8px + var(--safe-b))}
     body.room-open .dotb{top:6px;right:12px}
   }
 
