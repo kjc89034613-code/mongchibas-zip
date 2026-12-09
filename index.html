@@ -1470,7 +1470,12 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+  .then(r => { r.update().catch(()=>{}); }).catch(()=>{});
+// 새 버전이 설치되면 한 번 자동으로 새로고침
+navigator.serviceWorker?.addEventListener("controllerchange", () => {
+  if (sessionStorage.getItem("mcb_reloaded")) return; sessionStorage.setItem("mcb_reloaded","1"); location.reload();
+});
 
 // ===== 푸시 알림 =====
 const VAPID_KEY = "BAlZlEEiUByBa4odRFNc-ZTjxBw3DcwNpBeZZLLAHtQ5njb3K1Q57vFyF1a1orMSEkVHK-JgRl0ShxIb4MoPcAs";
