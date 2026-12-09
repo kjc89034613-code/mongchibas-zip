@@ -436,6 +436,27 @@
   .wk-types button.on{background:var(--main);border-color:var(--main);color:#fff}
   .wk-quick{display:flex;gap:6px;margin:-4px 0 12px}
   .wk-quick button{border:none;background:#eef0ec;border-radius:8px;padding:6px 10px;font-size:12.5px;color:var(--ink)}
+
+  /* 일정 기간 */
+  .ev-range{font-size:12.5px;color:var(--main);margin-top:3px;font-weight:600}
+  /* 단톡방 위 공지 바 */
+  .notice-bar{display:none;align-items:center;gap:8px;padding:9px 12px;background:#fff;border-bottom:1px solid var(--line);cursor:pointer;flex-shrink:0}
+  #page-chat:not(.in-room) .notice-bar{display:none!important}
+  .nb-ic{width:38px;height:34px;border-radius:10px;background:#fff1e6;display:grid;place-items:center;flex-shrink:0}
+  .mega{width:22px;height:22px;fill:#f07a2a}
+  .notice-bar b{font-size:14px;font-weight:800;flex-shrink:0}
+  .nb-cnt{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e3e6e1;color:var(--ink);font-size:11.5px;font-weight:700;display:grid;place-items:center;flex-shrink:0}
+  .nb-cnt.new{background:#e2583e;color:#fff}
+  .nb-txt{flex:1;min-width:0;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .flash-col{box-shadow:inset 0 0 0 3px #f5b98d;transition:box-shadow .3s}
+  @media (min-width:1100px){
+    #page-chat{grid-template-rows:auto auto auto minmax(0,1fr) auto!important}
+    #page-chat .notice-bar{grid-column:2;grid-row:2}
+    #page-chat .poll-bar{grid-column:2;grid-row:3}
+    #page-chat .chat-list{grid-row:4!important}
+    #page-chat .composer{grid-row:5!important}
+    #page-chat .room-list{grid-row:1 / 6!important}
+  }
 </style>
 </head>
 <body>
@@ -459,6 +480,7 @@
     <section class="page on" id="page-chat">
       <div class="col-head"><button class="head-back" id="chatBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="chatTitle">채팅</h2></div>
       <div class="room-list" id="roomList"></div>
+      <div class="notice-bar" id="noticeBar"></div>
       <div class="poll-bar" id="pollBar"></div>
       <div class="chat-list" id="chatList"></div>
       <div class="composer">
@@ -517,7 +539,10 @@
   <div class="modal">
     <h2 id="evModalTitle">일정 추가</h2>
     <div class="field"><label>제목</label><input id="evTitle" maxlength="40" placeholder="예: 할머니 생신"></div>
-    <div class="field"><label>날짜</label><input id="evDate" type="date"></div>
+    <div class="row">
+      <div class="field"><label>시작일</label><input id="evDate" type="date"></div>
+      <div class="field"><label>종료일 (하루면 비워두기)</label><input id="evEndDate" type="date"></div>
+    </div>
     <div class="row">
       <div class="field"><label>시작 시간 (선택)</label><input id="evStart" type="time"></div>
       <div class="field"><label>끝 시간 (선택)</label><input id="evEnd" type="time"></div>
@@ -826,7 +851,24 @@ async function sendMsg(){
 function scrollChat(){ const l=$("chatList"); l.scrollTop = l.scrollHeight; }
 // ===== 단톡방 위 고정 투표 바 =====
 const BALLOT = `<svg class="ballot" viewBox="0 0 24 24"><path d="M6.5 3.5h11a2 2 0 0 1 2 2v12.5h-15V5.5a2 2 0 0 1 2-2z" fill="#8b5cf6"/><rect x="2.5" y="17.2" width="19" height="3.3" rx="1.65" fill="#8b5cf6"/><path d="M8.6 10.6l2.4 2.4 4.4-4.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// ===== 단톡방 위 공지사항 바 =====
+function renderNoticeBar(){
+  const bar = $("noticeBar"); if (!bar) return;
+  if (curRoom !== "family" || !notices.length) { bar.style.display = "none"; return; }
+  const sn = +(store.get("mcb_seen_nt")||0);
+  const unread = notices.filter(n => n.author !== me && +n.date > sn).length;
+  const top = [...notices].sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || b.date-a.date)[0];
+  bar.style.display = "flex";
+  bar.innerHTML = `<span class="nb-ic"><svg class="mega" viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg></span><b>공지사항</b>
+    <i class="nb-cnt ${unread?"new":""}">${unread || notices.length}</i>
+    <span class="nb-txt">${esc(top.title)}</span><i class="pb-arrow">›</i>`;
+}
+$("noticeBar").onclick = () => {
+  if (isWide()) { const col = $("page-notice"); col.classList.add("flash-col"); setTimeout(() => col.classList.remove("flash-col"), 900); markNoticeSeen(); return; }
+  document.querySelector('.rail .tab[data-page="notice"]').click();
+};
 function renderPollBar(){
+  renderNoticeBar();
   const bar = $("pollBar");
   if (curRoom !== "family") { bar.style.display = "none"; return; }
   const polls = roomMsgs("family").filter(m => m.type === "poll");
@@ -1019,6 +1061,7 @@ function updateBadges(){
   const sn = +(store.get("mcb_seen_nt")||0);
   const c = me ? myRooms().reduce((s,k) => s + unreadOf(k), 0) : 0;
   const n = notices.filter(m => m.author !== me && +m.date > sn).length;
+  renderNoticeBar();
   setBadge($("chatBadge"), c); setBadge($("ntBadge"), n);
   const total = c + n;
   try { if (navigator.setAppBadge) total ? navigator.setAppBadge(total) : navigator.clearAppBadge(); } catch(e){}
@@ -1037,8 +1080,10 @@ function subscribeMonth(){
   if (unsubEv) unsubEv();
   const from = new Date(viewY, viewM, 1), to = new Date(viewY, viewM+1, 0);
   from.setDate(from.getDate()-from.getDay()); to.setDate(to.getDate()+(6-to.getDay()));
-  unsubEv = onSnapshot(query(collection(db,"schedules"), where("date",">=",ymd(from)), where("date","<=",ymd(to)), orderBy("date")), snap => {
-    events = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+  const fromK = ymd(from);
+  // 이 달보다 먼저 시작해 이 달까지 이어지는 일정도 가져오기
+  unsubEv = onSnapshot(query(collection(db,"schedules"), where("date","<=",ymd(to)), orderBy("date","desc"), limit(400)), snap => {
+    events = snap.docs.map(d => ({ id:d.id, ...d.data() })).filter(e => (e.endDate || e.date) >= fromK);
     renderCal();
   }, err => toast("일정 불러오기 실패: " + err.code));
 }
@@ -1050,7 +1095,7 @@ function renderCal(){
   for (let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i); const key = ymd(d);
     if (i>=35 && d.getMonth()!==viewM) break;
-    const evs = events.filter(e=>e.date===key);
+    const evs = events.filter(e => onDay(e, key));
     const who = [...new Set(evs.flatMap(e => e.members?.length ? e.members : [e.author]))];
     html += `<button class="d ${d.getMonth()!==viewM?"other":""} ${d.getDay()===0?"sun":""} ${d.getDay()===6?"sat":""} ${key===today?"today":""} ${key===selDay?"sel":""}" data-key="${key}">
       <span class="n">${d.getDate()}</span><span class="dots">${who.map(w=>`<i class="dot" style="background:${MEMBERS[w]?.color||"#999"}"></i>`).join("")}</span></button>`;
@@ -1058,16 +1103,19 @@ function renderCal(){
   $("cal").innerHTML = html;
   renderDay();
 }
+const onDay = (e, key) => e.date <= key && key <= (e.endDate || e.date);
+const md = k => `${+k.slice(5,7)}/${+k.slice(8)}`;
 function renderDay(){
   const d = new Date(selDay+"T00:00");
   $("dayLabel").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`;
-  const evs = events.filter(e=>e.date===selDay).sort((a,b)=>(a.start||"99").localeCompare(b.start||"99"));
+  const evs = events.filter(e => onDay(e, selDay)).sort((a,b)=>(a.start||"99").localeCompare(b.start||"99"));
   $("dayEvents").innerHTML = evs.length ? evs.map(e => {
     const who = e.members?.length ? e.members : [e.author];
     return `<div class="card ev" data-id="${e.id}">
       <div class="bar" style="background:${MEMBERS[who[0]]?.color||"#999"}"></div>
       <div class="t">${e.start ? e.start + (e.end?"<br>~ "+e.end:"") : "하루 종일"}</div>
       <div style="flex:1"><div class="title">${esc(e.title)}</div>
+        ${e.endDate && e.endDate !== e.date ? `<div class="ev-range">📆 ${md(e.date)} ~ ${md(e.endDate)}</div>` : ""}
         ${e.memo?`<div class="memo">${esc(e.memo)}</div>`:""}
         <div class="who">${who.map(w=>`<span style="background:${MEMBERS[w]?.color}">${MEMBERS[w]?.role||"?"}</span>`).join("")}</div>
       </div></div>`;
@@ -1092,7 +1140,7 @@ $("evWho").onclick = e => { const b=e.target.closest("button"); if(!b) return;
 function openEv(ev){
   editingEv = ev || null;
   $("evModalTitle").textContent = ev ? "일정 수정" : "일정 추가";
-  $("evTitle").value = ev?.title || ""; $("evDate").value = ev?.date || selDay;
+  $("evTitle").value = ev?.title || ""; $("evDate").value = ev?.date || selDay; $("evEndDate").value = ev?.endDate || "";
   $("evStart").value = ev?.start || ""; $("evEnd").value = ev?.end || ""; $("evMemo").value = ev?.memo || "";
   evWho = ev ? (ev.members?.length ? [...ev.members] : [ev.author]) : [me];
   $("evDel").style.display = ev ? "" : "none";
@@ -1102,7 +1150,10 @@ $("addEvBtn").onclick = () => openEv();
 $("dayEvents").onclick = e => { const c=e.target.closest(".ev"); if(c) openEv(events.find(x=>x.id===c.dataset.id)); };
 $("evCancel").onclick = () => $("evModal").classList.remove("on");
 $("evSave").onclick = async () => {
-  const data = { title:$("evTitle").value.trim(), date:$("evDate").value, start:$("evStart").value, end:$("evEnd").value,
+  let endDate = $("evEndDate").value;
+  if (endDate && endDate < $("evDate").value) return toast("종료일이 시작일보다 빨라요");
+  if (endDate === $("evDate").value) endDate = "";
+  const data = { title:$("evTitle").value.trim(), date:$("evDate").value, endDate, start:$("evStart").value, end:$("evEnd").value,
     memo:$("evMemo").value.trim(), members: evWho.length ? evWho : [me] };
   if (!data.title) return toast("제목을 입력해 주세요");
   if (!data.date) return toast("날짜를 골라 주세요");
@@ -1274,6 +1325,7 @@ onSnapshot(query(collection(db,"notices"), orderBy("createdAt","desc"), limit(50
   if ((curPage==="notice" || isWide()) && document.visibilityState==="visible") markNoticeSeen(); else updateBadges();
 }, err => toast("공지 불러오기 실패: " + err.code));
 function renderNotices(){
+  renderNoticeBar();
   const list = [...notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0) || b.date-a.date);
   $("noticeList").innerHTML = (list.length ? list.map(n => `
     <div class="card notice ${n.pinned?"pinned":""}" data-id="${n.id}">
