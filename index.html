@@ -354,15 +354,29 @@
   .room-list .fam-sec + .room, .room-list .room{width:100%}
   @media (min-width:1100px){
     main{grid-template-columns:repeat(4,minmax(0,1fr))}
-    #page-chat,#page-chat.on{grid-column:1 / 3;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#fff}
+    #page-chat,#page-chat.on{grid-column:1 / 3;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;background:#fff}
     #page-chat .col-head{grid-column:2;grid-row:1}
-    #page-chat .room-list{display:flex!important;grid-column:1;grid-row:1 / 4;border-right:1px solid var(--line);padding-top:0;overflow-y:auto;background:#fff}
+    #page-chat .room-list{display:flex!important;grid-column:1;grid-row:1 / 5;border-right:1px solid var(--line);padding-top:0;overflow-y:auto;background:#fff}
     #page-chat .room-list::before{content:"채팅";display:flex;align-items:center;min-height:64px;box-sizing:border-box;margin:0 -10px 8px;padding:12px 20px 10px;font-size:18px;font-weight:800;letter-spacing:-.4px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:2}
-    #page-chat .chat-list{display:block!important;grid-column:2;grid-row:2;background:#eef1ed;overflow-y:auto}
-    #page-chat .composer{display:flex!important;grid-column:2;grid-row:3}
+    #page-chat .chat-list{display:block!important;grid-column:2;grid-row:3;background:#eef1ed;overflow-y:auto}
+    #page-chat .composer{display:flex!important;grid-column:2;grid-row:4}
+    #page-chat .poll-bar{grid-column:2;grid-row:2}
     #page-chat .head-back{display:none!important}
     .room.on{background:#eef1ed}
   }
+
+  /* 단톡방 위 고정 투표 바 */
+  .poll-bar{display:none;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);flex-shrink:0}
+  #page-chat:not(.in-room) .poll-bar{display:none!important}
+  .pb-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:none;background:none;padding:2px 0;text-align:left;color:var(--ink)}
+  .pb-main b{font-size:14px;font-weight:800;flex-shrink:0}
+  .pb-main span{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ballot{width:24px;height:24px;flex-shrink:0}
+  .pb-new{border:none;background:#f1ecfe;color:#6d3fe0;font-weight:700;font-size:12.5px;padding:7px 11px;border-radius:10px;flex-shrink:0}
+  .attach-menu .ballot{width:26px;height:26px;stroke:none}
+  .ballot{stroke:none}
+  .poll.flash{box-shadow:0 0 0 3px #b9a2f7}
+  .poll-tag{color:#7c4fe6!important}
 </style>
 </head>
 <body>
@@ -385,11 +399,12 @@
     <section class="page on" id="page-chat">
       <div class="col-head"><button class="head-back" id="chatBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="chatTitle">채팅</h2></div>
       <div class="room-list" id="roomList"></div>
+      <div class="poll-bar" id="pollBar"></div>
       <div class="chat-list" id="chatList"></div>
       <div class="composer">
         <div class="attach-menu" id="attachMenu">
           <button id="attPhoto"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>사진</button>
-          <button id="attPoll"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>투표</button>
+          <button id="attPoll"><svg class="ballot" viewBox="0 0 24 24"><path d="M6.5 3.5h11a2 2 0 0 1 2 2v12.5h-15V5.5a2 2 0 0 1 2-2z" fill="#8b5cf6"/><rect x="2.5" y="17.2" width="19" height="3.3" rx="1.65" fill="#8b5cf6"/><path d="M8.6 10.6l2.4 2.4 4.4-4.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>투표</button>
         </div>
         <button class="photo-btn" id="photoBtn" title="사진·투표"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <input type="file" id="photoInput" accept="image/*,application/octet-stream" multiple hidden>
@@ -704,7 +719,27 @@ async function sendMsg(){
   catch(e){ toast("전송 실패: " + e.code); chatInput.value = text; chatInput.oninput(); }
 }
 function scrollChat(){ const l=$("chatList"); l.scrollTop = l.scrollHeight; }
+// ===== 단톡방 위 고정 투표 바 =====
+const BALLOT = `<svg class="ballot" viewBox="0 0 24 24"><path d="M6.5 3.5h11a2 2 0 0 1 2 2v12.5h-15V5.5a2 2 0 0 1 2-2z" fill="#8b5cf6"/><rect x="2.5" y="17.2" width="19" height="3.3" rx="1.65" fill="#8b5cf6"/><path d="M8.6 10.6l2.4 2.4 4.4-4.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function renderPollBar(){
+  const bar = $("pollBar");
+  if (curRoom !== "family") { bar.style.display = "none"; return; }
+  const polls = roomMsgs("family").filter(m => m.type === "poll");
+  const open = polls.filter(m => !m.closed), last = open[open.length-1];
+  const voters = last ? Object.keys(last.votes||{}).filter(k => (last.votes[k]||[]).length).length : 0;
+  bar.style.display = "flex";
+  bar.innerHTML = `<button class="pb-main" ${last?`data-go="${last.id}"`:""}>${BALLOT}<b>투표</b>
+      <span>${last ? esc(last.text) + ` · ${voters}명 참여` + (open.length>1?` 외 ${open.length-1}개`:"") : "진행 중인 투표가 없어요"}</span></button>
+    <button class="pb-new">＋ 만들기</button>`;
+}
+$("pollBar").onclick = e => {
+  if (e.target.closest(".pb-new")) { openPollModal(); return; }
+  const go = e.target.closest("[data-go]"); if (!go) { openPollModal(); return; }
+  const el = $("chatList").querySelector(`.poll[data-id="${go.dataset.go}"]`);
+  if (el) { el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); }
+};
 function renderChat(){
+  renderPollBar();
   const l = $("chatList");
   if (!curRoom) return;
   const list = roomMsgs(curRoom);
