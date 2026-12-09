@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
   :root{
+    --chat-bg:#e7eef4;
     --bg:#f3f4f1; --card:#ffffff; --card-solid:#ffffff;
     --ink:#262a27; --sub:#80877f; --line:#e3e6e1;
     --main:#4f6f5c; --main2:#4f6f5c; --main-soft:#e6ece7;
@@ -236,7 +237,7 @@
   .head-back svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   header h1 .cnt,.room .cnt{font-size:.68em;color:var(--sub);font-weight:600}
   #page-chat{background:#fff}
-  #page-chat.in-room{background:#eef1ed}
+  #page-chat.in-room{background:var(--chat-bg)}
   #page-chat .chat-list,#page-chat .composer{display:none}
   #page-chat.in-room .chat-list{display:block}
   #page-chat.in-room .composer{display:flex}
@@ -334,7 +335,7 @@
     main{display:grid;grid-template-columns:280px minmax(360px,1.25fr) minmax(330px,1fr) minmax(300px,.9fr);overflow:hidden}
     .page,.page.on{position:relative;inset:auto;display:flex;min-width:0;min-height:0;border-right:1px solid var(--line);background:#fff}
     .page:last-child{border-right:none}
-    #page-chat.in-room{background:#eef1ed}
+    #page-chat.in-room{background:var(--chat-bg)}
     .col-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:64px;box-sizing:border-box;padding:12px 16px 10px 20px;background:#fff;border-bottom:1px solid var(--line);flex-shrink:0}
     .col-head h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.4px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .col-head .head-btn{visibility:visible}
@@ -358,7 +359,7 @@
     #page-chat .col-head{grid-column:2;grid-row:1}
     #page-chat .room-list{display:flex!important;grid-column:1;grid-row:1 / 5;border-right:1px solid var(--line);padding-top:0;overflow-y:auto;background:#fff}
     #page-chat .room-list::before{content:"채팅";display:flex;align-items:center;min-height:64px;box-sizing:border-box;margin:0 -10px 8px;padding:12px 20px 10px;font-size:18px;font-weight:800;letter-spacing:-.4px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:2}
-    #page-chat .chat-list{display:block!important;grid-column:2;grid-row:3;background:#eef1ed;overflow-y:auto}
+    #page-chat .chat-list{display:block!important;grid-column:2;grid-row:3;background:var(--chat-bg);overflow-y:auto}
     #page-chat .composer{display:flex!important;grid-column:2;grid-row:4}
     #page-chat .poll-bar{grid-column:2;grid-row:2}
     #page-chat .head-back{display:none!important}
@@ -398,14 +399,6 @@
   .poll-meta{font-size:11.5px;color:var(--sub);margin-top:6px}
   .po-n small{font-weight:500;color:var(--sub);font-size:11px}
 
-  /* 왼쪽 바: 진한 초록으로 대화창과 확실히 구분 */
-  .rail{background:#2f4538}
-  .rail .tab{color:#7f978a}
-  .rail .tab.on{color:#ffffff;background:rgba(255,255,255,.10)}
-  .rail .tab svg .cut{stroke:#2f4538}
-  .rail .tab.on svg .cut{stroke:#3d5245}
-  .rail .me-chip{color:#c9d6cd}
-  .dotb{box-shadow:0 0 0 2px #2f4538}
 </style>
 </head>
 <body>
