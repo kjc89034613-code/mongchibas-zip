@@ -354,7 +354,7 @@
   .room-list .usage{margin-top:auto;margin-bottom:12px}
   .room-list .fam-sec + .room, .room-list .room{width:100%}
   @media (min-width:1100px){
-    main{grid-template-columns:repeat(4,minmax(0,1fr))}
+    main{grid-template-columns:repeat(5,minmax(0,1fr))}
     #page-chat,#page-chat.on{grid-column:1 / 3;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;background:#fff}
     #page-chat .col-head{grid-column:2;grid-row:1}
     #page-chat .room-list{display:flex!important;grid-column:1;grid-row:1 / 5;border-right:1px solid var(--line);padding-top:0;overflow-y:auto;background:#fff}
@@ -404,6 +404,38 @@
   .push-banner span{flex:1;line-height:1.4}
   .push-banner .pb-on{border:none;background:var(--main);color:#fff;font-weight:700;border-radius:9px;padding:7px 12px;font-size:13px}
   .push-banner .pb-x{border:none;background:none;color:var(--sub);font-size:14px;padding:4px}
+
+  /* ===== 운동 ===== */
+  .wk-week{padding:14px 14px 12px}
+  .wk-week-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .wk-week-head b{font-size:15px}
+  .wk-week-head span{font-size:12px;color:var(--sub)}
+  .wk-rank{display:flex;align-items:center;gap:8px;margin:7px 0}
+  .wk-medal{width:18px;font-size:14px;text-align:center;flex-shrink:0}
+  .wk-rank .avatar{width:32px;height:32px}
+  .wk-rank .avatar .lt{width:15px;height:15px;font-size:9px;right:-4px;bottom:-4px}
+  .wk-bar-wrap{flex:1;min-width:0}
+  .wk-name{font-size:12.5px;display:flex;gap:6px;align-items:baseline;margin-bottom:3px}
+  .wk-name small{color:var(--sub);font-size:11px}
+  .wk-bar{height:8px;background:#eceee9;border-radius:4px;overflow:hidden}
+  .wk-bar i{display:block;height:100%;border-radius:4px;transition:width .3s}
+  .wk-min{font-size:13px;min-width:62px;text-align:right}
+  .wk-streak{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink)}
+  .wk-day{font-size:14px;margin:16px 4px 8px}
+  .wk-item{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+  .wk-item .avatar{width:40px;height:40px;flex-shrink:0}
+  .wk-main{flex:1;min-width:0}
+  .wk-title{font-size:14.5px}
+  .wk-title b{font-weight:700}
+  .wk-emoji{margin-right:4px}
+  .wk-sub{font-size:12.5px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wk-heart{border:none;background:none;display:flex;flex-direction:column;align-items:center;font-size:18px;padding:2px 4px;line-height:1.1}
+  .wk-heart small{font-size:11px;color:var(--sub);min-height:12px}
+  .wk-types{display:flex;flex-wrap:wrap;gap:6px}
+  .wk-types button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;color:var(--ink)}
+  .wk-types button.on{background:var(--main);border-color:var(--main);color:#fff}
+  .wk-quick{display:flex;gap:6px;margin:-4px 0 12px}
+  .wk-quick button{border:none;background:#eef0ec;border-radius:8px;padding:6px 10px;font-size:12.5px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -411,6 +443,7 @@
   <aside class="rail">
     <button class="tab on" data-page="chat" title="채팅"><svg viewBox="0 0 24 24"><path d="M12 3.2c-5.1 0-9.2 3.3-9.2 7.4 0 2.6 1.7 4.9 4.2 6.2l-1 3.8c-.1.4.3.7.6.5l4.4-2.9c.3 0 .7.1 1 .1 5.1 0 9.2-3.3 9.2-7.4S17.1 3.2 12 3.2z"/></svg><i class="dotb" id="chatBadge"></i></button>
     <button class="tab" data-page="cal" title="일정"><svg viewBox="0 0 24 24"><path d="M6 4.5h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3z"/><path class="cut" d="M3 9.5h18"/><rect x="7" y="2.3" width="2" height="4.4" rx="1"/><rect x="15" y="2.3" width="2" height="4.4" rx="1"/></svg></button>
+    <button class="tab" data-page="workout" title="운동"><svg viewBox="0 0 24 24"><rect x="1.8" y="9" width="3" height="6" rx="1.2"/><rect x="4.6" y="6.5" width="3.6" height="11" rx="1.4"/><rect x="7.9" y="10.6" width="8.2" height="2.8" rx="1"/><rect x="15.8" y="6.5" width="3.6" height="11" rx="1.4"/><rect x="19.2" y="9" width="3" height="6" rx="1.2"/></svg></button>
     <button class="tab" data-page="notice" title="공지"><svg viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg><i class="dotb" id="ntBadge"></i></button>
     <div class="rail-gap"></div>
     <button class="me-chip" id="meChip" title="사용자 바꾸기"><span class="avatar" id="meAvatar"></span><span id="meName"></span></button>
@@ -454,6 +487,13 @@
       <button class="fab" id="addEvBtn">＋ 일정 추가</button>
     </section>
 
+    <!-- 운동 -->
+    <section class="page" id="page-workout">
+      <div class="col-head"><h2>운동</h2><button class="head-btn" data-add="addWkBtn" title="운동 기록"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <div class="scroll" id="wkBody"></div>
+      <button class="fab" id="addWkBtn">＋ 운동 기록</button>
+    </section>
+
     <!-- 공지 -->
     <section class="page" id="page-notice">
       <div class="col-head"><h2>공지사항</h2><button class="head-btn" data-add="addNtBtn" title="공지 쓰기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -488,6 +528,27 @@
       <button class="btn-del" id="evDel">삭제</button>
       <button class="btn-sub" id="evCancel">취소</button>
       <button class="btn-main" id="evSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 운동 기록 -->
+<div class="modal-bg" id="wkModal">
+  <div class="modal">
+    <h2 id="wkModalTitle">운동 기록</h2>
+    <div class="field"><label>종목</label><div class="wk-types" id="wkTypes"></div>
+      <input id="wkCustom" maxlength="15" placeholder="종목 이름 (예: 배드민턴)" style="display:none;margin-top:8px"></div>
+    <div class="row">
+      <div class="field"><label>날짜</label><input id="wkDate" type="date"></div>
+      <div class="field"><label>시간 (분)</label><input id="wkMin" type="number" inputmode="numeric" min="1" max="600" placeholder="40"></div>
+    </div>
+    <div class="wk-quick" id="wkQuick"><button data-m="10">10분</button><button data-m="20">20분</button><button data-m="30">30분</button><button data-m="60">1시간</button></div>
+    <div class="field" id="wkKmField"><label>거리 (km, 선택)</label><input id="wkKm" type="number" inputmode="decimal" step="0.1" min="0" max="300" placeholder="3.2"></div>
+    <div class="field"><label>메모 (선택)</label><input id="wkMemo" maxlength="60" placeholder="호수공원 한 바퀴"></div>
+    <div class="btns">
+      <button class="btn-del" id="wkDel">삭제</button>
+      <button class="btn-sub" id="wkCancel">취소</button>
+      <button class="btn-main" id="wkSave">저장</button>
     </div>
   </div>
 </div>
@@ -633,7 +694,7 @@ $("whoGrid").innerHTML = Object.entries(MEMBERS).map(([id,m]) =>
   `<button data-id="${id}">${avatar(id)}<b>${m.name}</b><small>${m.role}</small></button>`).join("");
 $("whoGrid").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  me = b.dataset.id; store.set("mcb_me", me); $("whoScreen").classList.remove("on"); renderMe(); renderFamily(); renderRooms(); renderNotices(); updateBadges(); enablePush(false);
+  me = b.dataset.id; store.set("mcb_me", me); $("whoScreen").classList.remove("on"); renderMe(); renderFamily(); renderRooms(); renderNotices(); renderWorkouts(); updateBadges(); enablePush(false);
 };
 $("meChip").onclick = () => $("meModal").classList.add("on");
 function renderMe(){ if(!me) return; $("meAvatar").outerHTML = avatar(me, 'id="meAvatar"'); $("meName").textContent = MEMBERS[me].role; }
@@ -641,13 +702,13 @@ if (!me || !MEMBERS[me]) $("whoScreen").classList.add("on"); else renderMe();
 
 // ===== 탭 =====
 let curPage = "chat";
-const TITLES = { chat: "채팅", cal: "일정", notice: "공지사항" };
-$("headAdd").onclick = () => { if (curPage==="cal") $("addEvBtn").click(); else if (curPage==="notice") $("addNtBtn").click(); };
+const TITLES = { chat: "채팅", cal: "일정", workout: "운동", notice: "공지사항" };
+$("headAdd").onclick = () => { if (curPage==="cal") $("addEvBtn").click(); else if (curPage==="notice") $("addNtBtn").click(); else if (curPage==="workout") $("addWkBtn").click(); };
 document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   curPage = b.dataset.page;
   document.querySelectorAll(".rail .tab").forEach(x => x.classList.toggle("on", x===b));
   $("pageTitle").textContent = TITLES[curPage];
-  $("headAdd").style.visibility = (curPage==="cal"||curPage==="notice") ? "visible" : "hidden";
+  $("headAdd").style.visibility = (curPage==="cal"||curPage==="notice"||curPage==="workout") ? "visible" : "hidden";
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-"+curPage));
   if (curPage === "chat") closeRoom();
   else { curRoom = null; $("headBack").style.display = "none"; }
@@ -1059,10 +1120,107 @@ $("evDel").onclick = async () => {
   catch(e){ toast("삭제 실패"); }
 };
 
+// ===== 운동 기록 =====
+const WK_TYPES = [
+  { id:"walk", name:"걷기", emoji:"🚶", dist:true }, { id:"run", name:"달리기", emoji:"🏃", dist:true },
+  { id:"bike", name:"자전거", emoji:"🚴", dist:true }, { id:"gym", name:"헬스", emoji:"🏋️" },
+  { id:"yoga", name:"요가", emoji:"🧘" }, { id:"golf", name:"골프", emoji:"⛳" },
+  { id:"etc", name:"직접 입력", emoji:"✨" },
+];
+let workouts = [], wkEditing = null, wkType = "walk";
+const wkT = id => WK_TYPES.find(t => t.id === id) || WK_TYPES[WK_TYPES.length-1];
+const fmtMin = m => m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? " " + m%60 + "분" : ""}` : `${m}분`;
+function weekRange(){ const t = new Date(); t.setHours(0,0,0,0); const s = new Date(t); s.setDate(t.getDate() - ((t.getDay()+6)%7)); const e = new Date(s); e.setDate(s.getDate()+6); return [ymd(s), ymd(e)]; }
+function streakOf(id){
+  const days = new Set(workouts.filter(w => w.author === id).map(w => w.date));
+  const d = new Date(); if (!days.has(ymd(d))) d.setDate(d.getDate()-1);
+  let n = 0; while (days.has(ymd(d))) { n++; d.setDate(d.getDate()-1); } return n;
+}
+function renderWorkouts(){
+  if (!me) return;
+  const [ws, we] = weekRange();
+  const week = workouts.filter(w => w.date >= ws && w.date <= we);
+  const rank = Object.keys(MEMBERS).map(id => ({ id, min: week.filter(w => w.author===id).reduce((s,w) => s + (+w.minutes||0), 0),
+    days: new Set(week.filter(w => w.author===id).map(w => w.date)).size })).sort((a,b) => b.min - a.min);
+  const maxMin = Math.max(1, ...rank.map(r => r.min)), my = streakOf(me);
+  const medal = ["🥇","🥈","🥉",""];
+  let html = `<div class="wk-week card">
+      <div class="wk-week-head"><b>이번 주 가족 운동</b><span>${+ws.slice(5,7)}/${+ws.slice(8)} ~ ${+we.slice(5,7)}/${+we.slice(8)}</span></div>
+      ${rank.map((r,i) => `<div class="wk-rank">
+        <span class="wk-medal">${r.min ? medal[i] : ""}</span>${avatar(r.id)}
+        <div class="wk-bar-wrap"><div class="wk-name">${MEMBERS[r.id].role}<small>${r.days}일</small></div>
+          <div class="wk-bar"><i style="width:${r.min/maxMin*100}%;background:${MEMBERS[r.id].color}"></i></div></div>
+        <b class="wk-min">${r.min ? fmtMin(r.min) : "-"}</b></div>`).join("")}
+      <div class="wk-streak">${my ? `🔥 <b>${my}일 연속</b> 운동 중이에요!` : "오늘 운동을 기록하고 연속 기록을 시작해 보세요"}</div>
+    </div>`;
+  if (!workouts.length) html += `<div class="card muted" style="text-align:center">아직 운동 기록이 없어요<br>＋ 버튼으로 첫 기록을 남겨보세요</div>`;
+  let lastDay = "";
+  for (const w of workouts) {
+    if (w.date !== lastDay) { const d = new Date(w.date+"T00:00"); html += `<div class="sec-title wk-day">${d.getMonth()+1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})</div>`; lastDay = w.date; }
+    const t = wkT(w.type), hearts = Object.keys(w.hearts||{}).filter(k => w.hearts[k]), liked = hearts.includes(me);
+    html += `<div class="card wk-item" data-id="${w.id}">
+      ${avatar(w.author)}
+      <div class="wk-main"><div class="wk-title"><span class="wk-emoji">${t.emoji}</span>${esc(w.typeName || t.name)} <b>${fmtMin(+w.minutes||0)}</b>${w.km ? ` · ${w.km}km` : ""}</div>
+        <div class="wk-sub">${MEMBERS[w.author]?.role || ""}${w.memo ? " · " + esc(w.memo) : ""}</div></div>
+      <button class="wk-heart ${liked?"on":""}" data-id="${w.id}">${liked?"❤️":"🤍"}<small>${hearts.length || ""}</small></button>
+    </div>`;
+  }
+  $("wkBody").innerHTML = html;
+}
+onSnapshot(query(collection(db,"workouts"), orderBy("date","desc"), limit(200)), snap => {
+  workouts = snap.docs.map(d => ({ id:d.id, ...d.data({serverTimestamps:"estimate"}) }))
+    .sort((a,b) => b.date.localeCompare(a.date) || (toDate(b.createdAt) - toDate(a.createdAt)));
+  renderWorkouts();
+}, err => toast("운동 기록 불러오기 실패: " + err.code));
+function renderWkTypes(){
+  $("wkTypes").innerHTML = WK_TYPES.map(t => `<button data-t="${t.id}" class="${t.id===wkType?"on":""}">${t.emoji} ${t.name}</button>`).join("");
+  $("wkCustom").style.display = wkType==="etc" ? "" : "none";
+  $("wkKmField").style.display = wkT(wkType).dist ? "" : "none";
+}
+$("wkTypes").onclick = e => { const b = e.target.closest("button"); if (!b) return; wkType = b.dataset.t; renderWkTypes(); };
+$("wkQuick").onclick = e => { const b = e.target.closest("button"); if (b) $("wkMin").value = b.dataset.m; };
+function openWk(w){
+  wkEditing = w || null; wkType = w?.type || "walk";
+  $("wkModalTitle").textContent = w ? "운동 기록 수정" : "운동 기록";
+  $("wkDate").value = w?.date || ymd(new Date()); $("wkMin").value = w?.minutes || "";
+  $("wkKm").value = w?.km || ""; $("wkMemo").value = w?.memo || ""; $("wkCustom").value = w?.type==="etc" ? (w.typeName||"") : "";
+  $("wkDel").style.display = w ? "" : "none";
+  renderWkTypes(); $("wkModal").classList.add("on");
+}
+$("addWkBtn").onclick = () => openWk();
+$("wkCancel").onclick = () => $("wkModal").classList.remove("on");
+$("wkSave").onclick = async () => {
+  const minutes = Math.round(+$("wkMin").value), t = wkT(wkType);
+  const typeName = wkType==="etc" ? $("wkCustom").value.trim() : t.name;
+  if (!typeName) return toast("종목 이름을 입력해 주세요");
+  if (!minutes || minutes < 1) return toast("운동 시간을 입력해 주세요");
+  if (!$("wkDate").value) return toast("날짜를 골라 주세요");
+  const km = t.dist && +$("wkKm").value > 0 ? Math.round(+$("wkKm").value*10)/10 : 0;
+  const data = { type: wkType, typeName, date: $("wkDate").value, minutes, km, memo: $("wkMemo").value.trim() };
+  try {
+    if (wkEditing) await updateDoc(doc(db,"workouts",wkEditing.id), { ...data, updatedAt: serverTimestamp() });
+    else await addDoc(collection(db,"workouts"), { ...data, author: me, hearts: {}, createdAt: serverTimestamp() });
+    $("wkModal").classList.remove("on"); toast(wkEditing ? "수정했어요" : "운동을 기록했어요 💪");
+  } catch(e){ toast("저장 실패: " + e.code); }
+};
+$("wkDel").onclick = async () => {
+  if (!wkEditing || !confirm("이 운동 기록을 삭제할까요?")) return;
+  try { await deleteDoc(doc(db,"workouts",wkEditing.id)); $("wkModal").classList.remove("on"); toast("삭제했어요"); } catch(e){ toast("삭제 실패"); }
+};
+$("wkBody").onclick = async e => {
+  const hb = e.target.closest(".wk-heart");
+  if (hb) { const w = workouts.find(x => x.id === hb.dataset.id); if (!w) return;
+    const on = !(w.hearts||{})[me];
+    try { await updateDoc(doc(db,"workouts",w.id), { ["hearts." + me]: on }); } catch(err){ toast("실패"); } return; }
+  const it = e.target.closest(".wk-item"); if (!it) return;
+  const w = workouts.find(x => x.id === it.dataset.id);
+  if (w && w.author === me) openWk(w); else toast("내 기록만 수정할 수 있어요");
+};
+
 // ===== 공지 =====
 // ===== 프로필 사진 =====
 let profilePaths = {};
-function refreshAvatars(){ renderMe(); renderFamily(); renderRooms(); renderChat(); }
+function refreshAvatars(){ renderMe(); renderFamily(); renderRooms(); renderChat(); renderWorkouts(); }
 onSnapshot(collection(db,"profiles"), snap => {
   for (const k of Object.keys(PHOTOS)) delete PHOTOS[k];
   snap.docs.forEach(d => { const x = d.data(); profilePaths[d.id] = x.path || ""; if (x.photoUrl) PHOTOS[d.id] = x.photoUrl; });
