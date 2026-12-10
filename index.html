@@ -394,7 +394,7 @@
   .room-list .usage{margin-top:auto;margin-bottom:12px}
   .room-list .fam-sec + .room, .room-list .room{width:100%}
   @media (min-width:1100px){
-    main{grid-template-columns:repeat(5,minmax(0,1fr))}
+    main{grid-template-columns:repeat(6,minmax(0,1fr))}
     #page-chat,#page-chat.on{grid-column:1 / 3;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;background:#fff}
     #page-chat .col-head{grid-column:2;grid-row:1}
     #page-chat .room-list{display:flex!important;grid-column:1;grid-row:1 / 5;border-right:1px solid var(--line);padding-top:0;overflow-y:auto;background:#fff}
@@ -582,6 +582,21 @@
   .row .field{min-width:0}
   .field input{min-width:0;max-width:100%;box-sizing:border-box}
   #evModal.readonly .field input:disabled,#evModal.readonly .field textarea:disabled{border-color:#d3dbd5!important;background:#f4f6f4!important}
+  /* 장보기 */
+  .shop-add{display:flex;gap:8px;margin:6px 0 14px}
+  .shop-add input{flex:1;min-width:0;border:1.6px solid #9db3a5;border-radius:14px;padding:11px 14px;font:inherit;font-size:16px;background:#fbfcfb;outline:none}
+  .shop-add input:focus{border-color:var(--main);background:#fff}
+  .shop-add button{border:none;border-radius:14px;padding:0 18px;background:var(--grad);color:#fff;font:inherit;font-size:15px;font-weight:700}
+  .shop-sec{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 6px;font-size:14px;font-weight:700;color:var(--sub)}
+  .shop-sec button{border:none;background:none;color:#b4554a;font:inherit;font-size:13.5px;font-weight:700;padding:4px}
+  .shop-item{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:7px}
+  .shop-item .ck{width:26px;height:26px;border-radius:8px;border:2px solid #9db3a5;background:#fff;flex-shrink:0;display:grid;place-items:center;color:#fff;font-size:16px;font-weight:800;padding:0}
+  .shop-item.done .ck{background:var(--main);border-color:var(--main)}
+  .shop-item .st{flex:1;min-width:0}
+  .shop-item .st b{display:block;font-size:16px;font-weight:600;word-break:break-word}
+  .shop-item .st small{font-size:12.5px;color:var(--sub);font-weight:500}
+  .shop-item.done .st b{text-decoration:line-through;color:#8a918b;font-weight:500}
+  .shop-item .x{border:none;background:none;color:#8a918b;font-size:17px;padding:4px 6px}
 </style>
 </head>
 <body>
@@ -591,6 +606,7 @@
     <button class="tab" data-page="cal" title="일정"><svg viewBox="0 0 24 24"><path d="M6 4.5h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3z"/><path class="cut" d="M3 9.5h18"/><rect x="7" y="2.3" width="2" height="4.4" rx="1"/><rect x="15" y="2.3" width="2" height="4.4" rx="1"/></svg></button>
     <button class="tab" data-page="workout" title="운동"><svg viewBox="0 0 24 24"><rect x="1.8" y="9" width="3" height="6" rx="1.2"/><rect x="4.6" y="6.5" width="3.6" height="11" rx="1.4"/><rect x="7.9" y="10.6" width="8.2" height="2.8" rx="1"/><rect x="15.8" y="6.5" width="3.6" height="11" rx="1.4"/><rect x="19.2" y="9" width="3" height="6" rx="1.2"/></svg></button>
     <button class="tab" data-page="notice" title="공지"><svg viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg><i class="dotb" id="ntBadge"></i></button>
+    <button class="tab" data-page="shop" title="장보기"><svg viewBox="0 0 24 24"><circle cx="9" cy="7.6" r="3.3"/><circle cx="14.6" cy="7.2" r="3.6"/><path d="M2.6 9.4h18.8a.9.9 0 0 1 .88 1.08l-1.75 8.4a2.6 2.6 0 0 1-2.55 2.07H6.02a2.6 2.6 0 0 1-2.55-2.07L1.72 10.48A.9.9 0 0 1 2.6 9.4z"/><path class="cut" d="M9.8 13.2v1.3a2.2 2.2 0 0 0 4.4 0v-1.3"/><path class="cut" d="M1.5 9.2h21"/><path class="cut" d="M11.4 5.4a3.3 3.3 0 0 1 0 4"/></svg></button>
     <div class="rail-gap"></div>
     <button class="me-chip" id="meChip" title="사용자 바꾸기"><span class="avatar" id="meAvatar"></span><span id="meName"></span></button>
   </aside>
@@ -649,6 +665,13 @@
       <div class="col-head"><h2>공지사항</h2><button class="head-btn" data-add="addNtBtn" title="공지 쓰기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="scroll" id="noticeList"></div>
       <button class="fab" id="addNtBtn">＋ 공지 쓰기</button>
+    </section>
+    <section class="page" id="page-shop">
+      <div class="col-head"><h2>장보기</h2></div>
+      <div class="scroll">
+        <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="살 것 적기 (예: 우유 2개)" autocomplete="off"><button>추가</button></form>
+        <div id="shopList"></div>
+      </div>
     </section>
   </main>
 
@@ -907,7 +930,7 @@ document.addEventListener("touchend", e => {
   // 그 밖에서 왼쪽으로 밀기 → 다음 화면 (채팅 → 일정 → 운동 → 공지), 오른쪽으로 밀기 → 이전 화면
   // 채팅 화면에서 오른쪽으로 밀기 → 접힌 메뉴 펼치기
   const folded = document.body.classList.contains("rail-folded"), onRail = !folded && startX0 < 64, onGrip = folded && startX0 < 40;
-  const order = ["chat","cal","workout","notice"], i = order.indexOf(curPage);
+  const order = ["chat","cal","workout","notice","shop"], i = order.indexOf(curPage);
   const go = p => document.querySelector(`.rail .tab[data-page="${p}"]`).click();
   if (dx < 0) { if (onRail) setRailFold(true); else if (i < order.length-1) go(order[i+1]); }
   else { if (onGrip) setRailFold(false); else if (i > 0) go(order[i-1]); else if (folded) setRailFold(false); }
@@ -920,7 +943,7 @@ if (!me || !MEMBERS[me]) $("whoScreen").classList.add("on"); else renderMe();
 
 // ===== 탭 =====
 let curPage = "chat";
-const TITLES = { chat: "채팅", cal: "일정", workout: "운동", notice: "공지사항" };
+const TITLES = { chat: "채팅", cal: "일정", workout: "운동", notice: "공지사항", shop: "장보기" };
 $("headAdd").onclick = () => { if (curPage==="cal") $("addEvBtn").click(); else if (curPage==="notice") $("addNtBtn").click(); else if (curPage==="workout") $("addWkBtn").click(); };
 document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   curPage = b.dataset.page;
@@ -1722,8 +1745,41 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 
 subscribeMonth(); renderCal();
 
+// ===== 장보기 (가족 공용 장보기 목록) =====
+let shopItems = [];
+onSnapshot(query(collection(db,"shopping"), orderBy("createdAt","desc"), limit(300)), snap => {
+  shopItems = snap.docs.map(d => { const x = d.data({serverTimestamps:"estimate"}); return { id:d.id, ...x, date: toDate(x.createdAt) }; });
+  renderShop();
+}, () => {});
+function renderShop(){
+  const todo = shopItems.filter(x => !x.done), done = shopItems.filter(x => x.done).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
+  const nm = id => MEMBERS[id]?.name.slice(1) || "?";
+  const row = x => `<div class="shop-item ${x.done?"done":""}" data-id="${x.id}">
+      <button class="ck" data-act="ck">${x.done?"✓":""}</button>
+      <div class="st"><b>${esc(x.text)}</b><small>${nm(x.author)} 추가${x.done ? ` · ${nm(x.doneBy)} 구매` : ""}</small></div>
+      <button class="x" data-act="del" title="지우기">✕</button></div>`;
+  $("shopList").innerHTML = (todo.length ? todo.map(row).join("") : `<div class="card muted" style="text-align:center">살 것이 없어요 🛒</div>`)
+    + (done.length ? `<div class="shop-sec"><span>구매 완료 ${done.length}</span><button data-act="clear">모두 지우기</button></div>` + done.map(row).join("") : "");
+}
+$("shopAdd").onsubmit = async e => {
+  e.preventDefault(); const text = $("shopInput").value.trim(); if (!text || !me) return;
+  $("shopInput").value = "";
+  try { await addDoc(collection(db,"shopping"), { text, author: me, done: false, createdAt: serverTimestamp() }); }
+  catch(err){ toast("저장 실패"); $("shopInput").value = text; }
+};
+$("shopList").onclick = async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  try {
+    if (b.dataset.act === "clear") { if (!confirm("구매 완료한 항목을 모두 지울까요?")) return;
+      await Promise.all(shopItems.filter(x => x.done).map(x => deleteDoc(doc(db,"shopping",x.id)))); return; }
+    const id = b.closest(".shop-item").dataset.id, x = shopItems.find(y => y.id === id);
+    if (b.dataset.act === "ck") await updateDoc(doc(db,"shopping",id), x.done ? { done:false, doneBy:"", doneAt:0 } : { done:true, doneBy: me, doneAt: Date.now() });
+    if (b.dataset.act === "del") await deleteDoc(doc(db,"shopping",id));
+  } catch(err){ toast("처리 실패"); }
+};
+
 // ===== PWA 서비스워커 =====
-const APP_VER = "v64";
+const APP_VER = "v65";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
