@@ -549,14 +549,13 @@
   .card.ev.hl{box-shadow:0 0 0 2px var(--main) inset}
   #evModal.readonly input:disabled,#evModal.readonly textarea:disabled{background:#f6f7f5;color:var(--ink,#222);opacity:1;-webkit-text-fill-color:currentColor}
   #evModal.readonly #evWho button:not(.on),#evModal.readonly #evWho button[data-id=all]{display:none}
-  /* 왼쪽 메뉴 접기/펼치기 (휴대폰) */
-  .rail-fold{border:none;background:none;color:#9a9d99;font-size:15px;letter-spacing:-2px;padding:6px 10px;margin-top:4px;cursor:pointer}
-  .rail-open{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:30;border:1px solid var(--line);border-left:none;
-    background:#ececec;color:#6f736e;font-size:15px;letter-spacing:-2px;padding:14px 7px 14px 5px;border-radius:0 12px 12px 0;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}
-  body.rail-folded .rail{display:none!important}
-  body.rail-folded .rail-open{display:block}
-  body.room-open .rail-open{display:none!important}
-  @media (min-width:1100px){ .rail-fold,.rail-open{display:none!important} }
+  /* 왼쪽 메뉴: 화면을 왼쪽으로 밀면 접히고, 오른쪽으로 당기면 펼쳐짐 (휴대폰) */
+  .rail{transition:margin-left .22s ease}
+  body.rail-folded .rail{margin-left:-64px}
+  .rail-edge{display:none;position:fixed;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#e2e3e1,#cfd1ce,#e2e3e1);z-index:30;pointer-events:none}
+  body.rail-folded .rail-edge{display:block}
+  body.room-open .rail-edge{display:none!important}
+  @media (min-width:1100px){ .rail-edge{display:none!important} }
 </style>
 </head>
 <body>
@@ -568,9 +567,8 @@
     <button class="tab" data-page="notice" title="공지"><svg viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg><i class="dotb" id="ntBadge"></i></button>
     <div class="rail-gap"></div>
     <button class="me-chip" id="meChip" title="사용자 바꾸기"><span class="avatar" id="meAvatar"></span><span id="meName"></span></button>
-    <button class="rail-fold" id="railFold" title="메뉴 접기">‹‹</button>
   </aside>
-  <button class="rail-open" id="railOpen" title="메뉴 펼치기">››</button>
+  <div class="rail-edge" aria-hidden="true"></div>
   <div class="panel">
   <header>
     <div class="head-l"><button class="head-back" id="headBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="pageTitle">채팅</h1></div>
@@ -868,8 +866,20 @@ $("whoGrid").onclick = e => {
 // 왼쪽 메뉴 접기/펼치기 (상태 기억)
 const setRailFold = f => { document.body.classList.toggle("rail-folded", f); store.set("mcb_rail_folded", f ? "1" : ""); };
 setRailFold(store.get("mcb_rail_folded") === "1");
-$("railFold").onclick = () => setRailFold(true);
-$("railOpen").onclick = () => setRailFold(false);
+// 밀기/당기기: 오른쪽으로 쓸면 펼치기, 왼쪽으로 쓸면 접기 (가로로 확실히 움직였을 때만)
+let swX = null, swY = 0;
+document.addEventListener("touchstart", e => {
+  const t = e.touches[0];
+  if (e.touches.length !== 1 || isWide() || document.body.classList.contains("room-open") || document.querySelector(".modal-bg.on,.viewer.on,.msg-sheet.on")) { swX = null; return; }
+  swX = t.clientX; swY = t.clientY;
+}, { passive:true });
+document.addEventListener("touchend", e => {
+  if (swX === null) return; const t = e.changedTouches[0], dx = t.clientX - swX, dy = Math.abs(t.clientY - swY); swX = null;
+  if (Math.abs(dx) < 60 || dy > Math.abs(dx) * 0.6) return;
+  const folded = document.body.classList.contains("rail-folded");
+  if (dx > 0 && folded) setRailFold(false);
+  else if (dx < 0 && !folded) setRailFold(true);
+}, { passive:true });
 $("meChip").onclick = () => $("meModal").classList.add("on");
 function renderMe(){ if(!me) return; $("meAvatar").outerHTML = avatar(me, 'id="meAvatar"'); $("meName").textContent = MEMBERS[me].role; }
 if (!me || !MEMBERS[me]) $("whoScreen").classList.add("on"); else renderMe();
@@ -1655,7 +1665,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v50";
+const APP_VER = "v51";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
