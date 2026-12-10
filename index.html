@@ -912,7 +912,8 @@ document.addEventListener("touchend", e => {
   if (dx < 0) { if (onRail) setRailFold(true); else if (i < order.length-1) go(order[i+1]); }
   else { if (onGrip) setRailFold(false); else if (i > 0) go(order[i-1]); else if (folded) setRailFold(false); }
 }, { passive:true });
-document.querySelector(".rail").addEventListener("click", e => { if (document.body.classList.contains("rail-folded")) { e.stopPropagation(); setRailFold(false); } }, true);
+// 숨긴 바를 손가락으로 눌렀을 때만 펼침 (화면 이동 때 프로그램이 대신 누르는 클릭은 제외)
+document.querySelector(".rail").addEventListener("click", e => { if (e.isTrusted && document.body.classList.contains("rail-folded")) { e.stopPropagation(); setRailFold(false); } }, true);
 $("meChip").onclick = () => $("meModal").classList.add("on");
 function renderMe(){ if(!me) return; $("meAvatar").outerHTML = avatar(me, 'id="meAvatar"'); $("meName").textContent = MEMBERS[me].role; }
 if (!me || !MEMBERS[me]) $("whoScreen").classList.add("on"); else renderMe();
@@ -1719,7 +1720,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v62";
+const APP_VER = "v63";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
