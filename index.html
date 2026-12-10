@@ -571,6 +571,15 @@
   .ev2 .ev-au{color:var(--ink,#222)}
   .ev2 .who .fam{background:var(--main);color:#fff}
   #evWho button.fam-on{background:var(--main);border-color:var(--main);color:#fff}
+  /* 입력 칸 잘 보이게 (일정·공지·운동 추가 창) */
+  .field label{color:#2f3d34;font-weight:700;font-size:14px}
+  .field input,.field textarea,.field select{border:1.6px solid #9db3a5!important;background:#fbfcfb!important;color:var(--ink)}
+  .field input:focus,.field textarea:focus{border-color:var(--main)!important;background:#fff!important;box-shadow:0 0 0 3px rgba(79,111,92,.18)}
+  #evWho button{border:1.6px solid #9db3a5!important;font-weight:700}
+  #evWho button.on{border-color:transparent!important}
+  .row .field{min-width:0}
+  .field input{min-width:0;max-width:100%;box-sizing:border-box}
+  #evModal.readonly .field input:disabled,#evModal.readonly .field textarea:disabled{border-color:#d3dbd5!important;background:#f4f6f4!important}
 </style>
 </head>
 <body>
@@ -1701,7 +1710,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v58";
+const APP_VER = "v59";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
