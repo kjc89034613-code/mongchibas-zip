@@ -649,7 +649,7 @@
   .cp-link img{width:24px;height:24px;border-radius:6px}
   .col-head .cp-link{margin-left:auto}
   /* 장보기 표 */
-  .shop-add .q{flex:0 0 74px;text-align:center}
+  .shop-add .q{flex:0 0 82px;border:1.6px solid #9db3a5;border-radius:14px;padding:0 8px;font:inherit;font-size:16px;font-weight:600;background:#fbfcfb;color:var(--ink);text-align:center}
   .sh-fold{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:var(--main-soft);border-radius:12px;padding:11px 14px;font:inherit;font-size:15.5px;font-weight:800;color:var(--ink);margin-bottom:8px}
   .sh-fold span{font-size:13.5px;color:var(--main);font-weight:700}
   .sh-table{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:6px}
@@ -740,7 +740,7 @@
     <section class="page" id="page-shop">
       <div class="col-head"><h2>장보기</h2><a class="cp-link" href="https://www.coupang.com/" target="_blank" rel="noopener" title="쿠팡 열기"><img src="https://www.coupang.com/favicon.ico" alt="" onerror="this.remove()"><span>쿠팡</span></a></div>
       <div class="scroll">
-        <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="구매 품목" autocomplete="off"><input id="shopQty" class="q" maxlength="10" placeholder="수량" autocomplete="off"><button>추가</button></form>
+        <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="구매 품목" autocomplete="off"><select id="shopQty" class="q" title="수량"><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option><option value="8">8개</option><option value="9">9개</option><option value="10">10개</option></select><button>추가</button></form>
         <div id="shopList"></div>
         <div class="rc-head">
           <b>🧾 영수증</b>
@@ -1915,7 +1915,7 @@ function renderShop(){
 }
 $("shopAdd").onsubmit = async e => {
   e.preventDefault(); const text = $("shopInput").value.trim(), qty = $("shopQty").value.trim(); if (!text || !me) return toast("구매 품목을 적어 주세요");
-  $("shopInput").value = ""; $("shopQty").value = ""; $("shopInput").focus();
+  $("shopInput").value = ""; $("shopQty").value = "1"; $("shopInput").focus();
   try { await addDoc(collection(db,"shopping"), { text, qty, author: me, done: false, createdAt: serverTimestamp() }); }
   catch(err){ toast("저장 실패"); $("shopInput").value = text; $("shopQty").value = qty; }
 };
@@ -2124,7 +2124,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v68";
+const APP_VER = "v69";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
