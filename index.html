@@ -888,6 +888,7 @@
     <div class="menu-list">
       <button id="pfpChange">프로필 사진 바꾸기</button>
       <button id="pushOn">알림 받기 켜기</button>
+      <button id="pushTest">🔔 알림 시험해 보기</button>
       <button id="moveSet">출퇴근 출발·도착 알림 설정</button>
       <button id="appUpdate">🔄 앱 업데이트 <small style="color:var(--sub)" id="appVer"></small></button>
     </div>
@@ -2124,7 +2125,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v69";
+const APP_VER = "v70";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
@@ -2174,6 +2175,20 @@ async function enablePush(ask){
   renderRooms();
 }
 $("pushOn").onclick = () => { $("meModal").classList.remove("on"); enablePush(true); };
+// 알림 시험: 이 휴대폰이 상태바에 알림을 띄울 수 있는지 바로 확인 + 알림 주소(토큰) 새로 등록
+$("pushTest").onclick = async () => {
+  $("meModal").classList.remove("on");
+  if (!("Notification" in window)) return toast("이 기기(브라우저)는 알림을 지원하지 않아요");
+  let perm = Notification.permission;
+  if (perm === "default") perm = await Notification.requestPermission();
+  if (perm !== "granted") return toast("알림 권한이 꺼져 있어요 → 휴대폰 설정 → 애플리케이션 → 몽치바스(또는 Chrome) → 알림 허용");
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification("몽치바스 알림 시험 🔔", { body: "이 알림이 상태바에 보이면 휴대폰 설정은 정상이에요", icon: "icon-192.png", badge: "icon-192.png", tag: "mcb-test" });
+    await enablePush(false);
+    toast("알림을 보냈어요. 상태바를 내려서 확인해 보세요");
+  } catch(e){ toast("알림 시험 실패: " + (e.message || e)); }
+};
 // 이미 허용한 기기는 열 때마다 조용히 갱신 (가족을 바꿨을 때도 반영)
 if (me) enablePush(false);
 // 앱을 보고 있을 때 온 알림은 화면 위 작은 안내로
