@@ -544,6 +544,8 @@
   .ps-head h2{flex:1}
   .ev .ev-d{display:block;color:var(--ink,#222);font-weight:700;margin-bottom:2px}
   .card.ev.hl{box-shadow:0 0 0 2px var(--main) inset}
+  #evModal.readonly input:disabled,#evModal.readonly textarea:disabled{background:#f6f7f5;color:var(--ink,#222);opacity:1;-webkit-text-fill-color:currentColor}
+  #evModal.readonly #evWho button:not(.on),#evModal.readonly #evWho button[data-id=all]{display:none}
 </style>
 </head>
 <body>
@@ -1330,7 +1332,7 @@ function renderWhoPick(){
     `<button data-id="${id}" class="${evWho.includes(id)?"on":""}" style="${evWho.includes(id)?`background:${m.color};border-color:${m.color}`:""}">${m.role}</button>`).join("")
     + `<button data-id="all">모두</button>`;
 }
-$("evWho").onclick = e => { const b=e.target.closest("button"); if(!b) return;
+$("evWho").onclick = e => { const b=e.target.closest("button"); if(!b || $("evModal").classList.contains("readonly")) return;
   const id=b.dataset.id;
   if (id==="all") evWho = evWho.length===4 ? [] : Object.keys(MEMBERS);
   else evWho = evWho.includes(id) ? evWho.filter(x=>x!==id) : [...evWho,id];
@@ -1341,7 +1343,14 @@ function openEv(ev){
   $("evTitle").value = ev?.title || ""; $("evDate").value = ev?.date || selDay; $("evEndDate").value = ev?.endDate || "";
   $("evStart").value = ev?.start || ""; $("evEnd").value = ev?.end || ""; $("evMemo").value = ev?.memo || "";
   evWho = ev ? (ev.members?.length ? [...ev.members] : [ev.author]) : [me];
-  $("evDel").style.display = ev ? "" : "none";
+  // 등록한 사람만 수정·삭제 가능, 다른 가족은 보기만
+  const ro = !!ev && ev.author !== me;
+  if (ro) $("evModalTitle").textContent = `일정 보기 (등록: ${MEMBERS[ev.author]?.role||"?"})`;
+  $("evCancel").textContent = ro ? "닫기" : "취소";
+  $("evModal").classList.toggle("readonly", ro);
+  $("evModal").querySelectorAll("input,textarea").forEach(x => x.disabled = ro);
+  $("evDel").style.display = ev && !ro ? "" : "none";
+  $("evSave").style.display = ro ? "none" : "";
   renderWhoPick(); $("evModal").classList.add("on");
 }
 $("addEvBtn").onclick = () => openEv();
@@ -1355,6 +1364,7 @@ $("evSave").onclick = async () => {
     memo:$("evMemo").value.trim(), members: evWho.length ? evWho : [me] };
   if (!data.title) return toast("제목을 입력해 주세요");
   if (!data.date) return toast("날짜를 골라 주세요");
+  if (editingEv && editingEv.author !== me) return toast("등록한 사람만 수정할 수 있어요");
   try {
     if (editingEv) await updateDoc(doc(db,"schedules",editingEv.id), { ...data, updatedBy: me, updatedAt: serverTimestamp() });
     else await addDoc(collection(db,"schedules"), { ...data, author: me, createdAt: serverTimestamp() });
@@ -1364,7 +1374,8 @@ $("evSave").onclick = async () => {
   } catch(e){ toast("저장 실패: " + e.code); }
 };
 $("evDel").onclick = async () => {
-  if (!editingEv || !confirm("이 일정을 삭제할까요?")) return;
+  if (!editingEv || editingEv.author !== me) return;
+  if (!confirm("이 일정을 삭제할까요?")) return;
   try { await deleteDoc(doc(db,"schedules",editingEv.id)); $("evModal").classList.remove("on"); toast("삭제했어요"); }
   catch(e){ toast("삭제 실패"); }
 };
@@ -1619,7 +1630,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v46";
+const APP_VER = "v47";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
