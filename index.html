@@ -931,6 +931,9 @@ document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   if (curPage === "chat") closeRoom();
   else { curRoom = null; $("page-chat").classList.remove("in-room"); $("headBack").style.display = "grid"; syncRoomLayout(); }
   if (curPage === "notice") markNoticeSeen();
+  // 일정·운동·공지로 이동하면 1초 뒤 메뉴바 자동 숨김 (채팅 목록은 메뉴를 그대로 보여줌)
+  clearTimeout(window._autoFold);
+  if (curPage !== "chat" && !isWide()) { const p = curPage; window._autoFold = setTimeout(() => { if (curPage === p) setRailFold(true); }, 1000); }
 });
 
 // ===== 가족 목록 (카톡 친구 목록처럼) =====
@@ -1720,7 +1723,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v63";
+const APP_VER = "v64";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
