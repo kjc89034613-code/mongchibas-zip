@@ -548,7 +548,7 @@
   .ev .ev-d{display:block;color:var(--ink,#222);font-weight:700;margin-bottom:2px}
   .card.ev.hl{box-shadow:0 0 0 2px var(--main) inset}
   #evModal.readonly input:disabled,#evModal.readonly textarea:disabled{background:#f6f7f5;color:var(--ink,#222);opacity:1;-webkit-text-fill-color:currentColor}
-  #evModal.readonly #evWho button:not(.on),#evModal.readonly #evWho button[data-id=all]{display:none}
+  #evModal.readonly #evWho button:not(.on){display:none}
   /* 왼쪽 메뉴: 화면을 왼쪽으로 밀면 접히고, 오른쪽으로 당기면 펼쳐짐 (휴대폰) */
   .rail{transition:margin-left .22s ease}
   body.rail-folded .rail{margin-left:-64px}
@@ -567,6 +567,10 @@
   .ev2 .who span{font-size:11.5px;padding:1px 7px}
   .ev2 .memo{margin-top:2px}
   .ev2 .cmt-toggle{font-size:13px;padding:3px 0 0}
+  .ev2 .who span,.ev2 .ev-au{font-weight:800}
+  .ev2 .ev-au{color:var(--ink,#222)}
+  .ev2 .who .fam{background:var(--main);color:#fff}
+  #evWho button.fam-on{background:var(--main);border-color:var(--main);color:#fff}
 </style>
 </head>
 <body>
@@ -1359,9 +1363,10 @@ function renderDay(){
     const range = e.endDate && e.endDate !== e.date ? `${md(e.date)}(${dw(e.date)}) ~ ${md(e.endDate)}(${dw(e.endDate)})` : `${md(e.date)} (${dw(e.date)})`;
     const time = e.start ? e.start + (e.end ? "~" + e.end : "") : "하루 종일";
     return `<div class="card ev ev2 ${onDay(e, selDay)?"hl":""}" data-id="${e.id}" style="--ec:${MEMBERS[who[0]]?.color||"#999"}">
-      <div class="ev-top"><b>${range}</b><span>${time}</span><span class="ev-au">${MEMBERS[e.author]?.role||"?"}</span></div>
+      <div class="ev-top"><b>${range}</b><span>${time}</span><span class="ev-au">${MEMBERS[e.author]?.name||"?"}</span></div>
       <div class="ev-line"><span class="title">${esc(e.title)}</span>
-        <span class="who">${who.map(w=>`<span style="background:${MEMBERS[w]?.color}">${MEMBERS[w]?.role||"?"}</span>`).join("")}</span></div>
+        <span class="who">${who.length === Object.keys(MEMBERS).length ? `<span class="fam">가족</span>`
+          : who.map(w=>`<span style="background:${MEMBERS[w]?.color}">${MEMBERS[w]?.name||"?"}</span>`).join("")}</span></div>
       ${e.memo?`<div class="memo">${esc(e.memo)}</div>`:""}
       <div class="ev-cmt">${cmtHtml(e)}</div>
     </div>`;
@@ -1379,9 +1384,10 @@ $("nextM").onclick = () => { viewM++; if(viewM>11){viewM=0;viewY++;} subscribeMo
 
 let evWho = [];
 function renderWhoPick(){
+  if ($("evModal").classList.contains("readonly") && evWho.length === 4) { $("evWho").innerHTML = `<button data-id="all" class="on fam-on">가족</button>`; return; }
   $("evWho").innerHTML = Object.entries(MEMBERS).map(([id,m]) =>
-    `<button data-id="${id}" class="${evWho.includes(id)?"on":""}" style="${evWho.includes(id)?`background:${m.color};border-color:${m.color}`:""}">${m.role}</button>`).join("")
-    + `<button data-id="all">모두</button>`;
+    `<button data-id="${id}" class="${evWho.includes(id)?"on":""}" style="${evWho.includes(id)?`background:${m.color};border-color:${m.color}`:""}">${m.name}</button>`).join("")
+    + `<button data-id="all" class="${evWho.length===4?"on fam-on":""}">가족</button>`;
 }
 $("evWho").onclick = e => { const b=e.target.closest("button"); if(!b || $("evModal").classList.contains("readonly")) return;
   const id=b.dataset.id;
@@ -1396,7 +1402,7 @@ function openEv(ev){
   evWho = ev ? (ev.members?.length ? [...ev.members] : [ev.author]) : [me];
   // 등록한 사람만 수정·삭제 가능, 다른 가족은 보기만
   const ro = !!ev && ev.author !== me;
-  if (ro) $("evModalTitle").textContent = `일정 보기 (등록: ${MEMBERS[ev.author]?.role||"?"})`;
+  if (ro) $("evModalTitle").textContent = `일정 보기 (등록: ${MEMBERS[ev.author]?.name||"?"})`;
   $("evCancel").textContent = ro ? "닫기" : "취소";
   $("evModal").classList.toggle("readonly", ro);
   $("evModal").querySelectorAll("input,textarea").forEach(x => x.disabled = ro);
@@ -1634,7 +1640,7 @@ function cmtHtml(n){
   const cs = n.comments || [], open = openCmts.has(n.id);
   return `<button class="cmt-toggle" data-act="cmt">💬 댓글 ${cs.length || ""} ${open ? "▲" : "▼"}</button>
     ${open ? `<div class="cmts">${cs.map(c => `<div class="cmt">${avatar(c.author)}<div class="cb">
-        <div class="cw"><b>${MEMBERS[c.author]?.role||"?"}</b><span>${new Date(c.at).getMonth()+1}/${new Date(c.at).getDate()} ${hm(new Date(c.at))}</span>
+        <div class="cw"><b>${MEMBERS[c.author]?.name||"?"}</b><span>${new Date(c.at).getMonth()+1}/${new Date(c.at).getDate()} ${hm(new Date(c.at))}</span>
         ${c.author===me ? `<button class="cdel" data-act="cdel" data-cid="${c.id}">삭제</button>` : ""}</div>
         <div class="ct">${esc(c.text)}</div></div></div>`).join("")}
       <form class="cmt-form" data-id="${n.id}"><input placeholder="댓글 달기" value="${esc(cmtDraft[n.id]||"")}" maxlength="500"><button>등록</button></form></div>` : ""}`;
@@ -1695,7 +1701,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v54";
+const APP_VER = "v55";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
