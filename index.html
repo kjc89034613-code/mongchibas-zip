@@ -898,11 +898,16 @@ document.addEventListener("touchstart", e => {
   swX = t.clientX; swY = t.clientY;
 }, { passive:true });
 document.addEventListener("touchend", e => {
-  if (swX === null) return; const t = e.changedTouches[0], dx = t.clientX - swX, dy = Math.abs(t.clientY - swY); swX = null;
+  if (swX === null) return; const t = e.changedTouches[0], dx = t.clientX - swX, dy = Math.abs(t.clientY - swY), startX0 = swX; swX = null;
   if (Math.abs(dx) < 60 || dy > Math.abs(dx) * 0.6) return;
-  const folded = document.body.classList.contains("rail-folded");
-  if (dx > 0 && folded) setRailFold(false);
-  else if (dx < 0 && !folded) setRailFold(true);
+  // 왼쪽 메뉴 위에서 왼쪽으로 밀기 → 메뉴 접기
+  // 그 밖에서 왼쪽으로 밀기 → 다음 화면 (채팅 → 일정 → 운동 → 공지), 오른쪽으로 밀기 → 이전 화면
+  // 채팅 화면에서 오른쪽으로 밀기 → 접힌 메뉴 펼치기
+  const folded = document.body.classList.contains("rail-folded"), onRail = !folded && startX0 < 64;
+  const order = ["chat","cal","workout","notice"], i = order.indexOf(curPage);
+  const go = p => document.querySelector(`.rail .tab[data-page="${p}"]`).click();
+  if (dx < 0) { if (onRail) setRailFold(true); else if (i < order.length-1) go(order[i+1]); }
+  else { if (i > 0) go(order[i-1]); else if (folded) setRailFold(false); }
 }, { passive:true });
 $("meChip").onclick = () => $("meModal").classList.add("on");
 function renderMe(){ if(!me) return; $("meAvatar").outerHTML = avatar(me, 'id="meAvatar"'); $("meName").textContent = MEMBERS[me].role; }
@@ -1010,7 +1015,7 @@ function renderRooms(){
          <button class="pb-on">켜기</button><button class="pb-x" title="닫기">✕</button></div>` : "")
     + `<button class="room me-row" data-me="1">${avatar(me)}
          <span class="room-txt"><b>${m.name}</b><small>${m.role} · 나</small></span></button>`
-    + `<div class="fam-sec">단톡방 1</div>` + roomRow(rooms.find(r => r.k === "family"))
+    + `<div class="fam-sec">가족대화방</div>` + roomRow(rooms.find(r => r.k === "family"))
     + `<div class="fam-sec">가족 ${dms.length}</div>` + dms.map(roomRow).join("")
     + (me === "dad" ? `<div class="usage" id="usage"></div>` : "");
   if (me === "dad") { watchUsage(); renderUsage(); } else stopUsage();
@@ -1710,7 +1715,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v59";
+const APP_VER = "v60";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
