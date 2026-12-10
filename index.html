@@ -103,6 +103,9 @@
   /* 달력 */
   .cal-head{display:flex;align-items:center;justify-content:space-between;margin:6px 4px 12px}
   .cal-head b{font-size:21px;font-weight:700}
+  .cal-head .cal-toggle{width:auto;height:auto;border:none;background:none;box-shadow:none;border-radius:12px;padding:4px 10px;display:flex;align-items:center;gap:6px;color:var(--ink,#222);cursor:pointer}
+  .cal-head .cal-toggle span{font-size:15px;color:var(--main);background:var(--main-soft);border-radius:999px;padding:2px 9px}
+  .cal-card.folded{display:none}
   .cal-head button{border:1px solid var(--line);background:var(--card);width:36px;height:36px;border-radius:50%;font-size:18px;color:var(--main);box-shadow:var(--shadow)}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
   .cal .dow{font-size:12.5px;color:var(--sub);padding:4px 0 8px}
@@ -592,9 +595,9 @@
       <div class="col-head"><h2>일정</h2><button class="head-btn" data-add="addEvBtn" title="일정 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="scroll">
         <div class="cal-head">
-          <button id="prevM">‹</button><b id="monthLabel"></b><button id="nextM">›</button>
+          <button id="prevM">‹</button><button class="cal-toggle" id="calToggle"><b id="monthLabel"></b><span id="calArrow">▾</span></button><button id="nextM">›</button>
         </div>
-        <div class="card"><div class="cal" id="cal"></div></div>
+        <div class="card cal-card folded" id="calCard"><div class="cal" id="cal"></div></div>
         <div class="sec-title" id="dayLabel"></div>
         <div id="dayEvents"></div>
       </div>
@@ -1327,6 +1330,9 @@ function renderDay(){
 }
 $("cal").onclick = e => { const b=e.target.closest(".d"); if(!b) return; selDay=b.dataset.key; renderDay.jump = true;
   const d=new Date(selDay+"T00:00"); if (d.getMonth()!==viewM){ viewY=d.getFullYear(); viewM=d.getMonth(); subscribeMonth(); } else renderCal(); };
+// 달력은 기본으로 접어 두고, 월 제목을 누르면 펼치기/접기
+$("calToggle").onclick = () => { const f = $("calCard").classList.toggle("folded"); $("calArrow").textContent = f ? "▾ 달력" : "▴ 접기"; };
+$("calArrow").textContent = "▾ 달력";
 $("prevM").onclick = () => { viewM--; if(viewM<0){viewM=11;viewY--;} subscribeMonth(); renderCal(); };
 $("nextM").onclick = () => { viewM++; if(viewM>11){viewM=0;viewY++;} subscribeMonth(); renderCal(); };
 
@@ -1634,7 +1640,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v48";
+const APP_VER = "v49";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
