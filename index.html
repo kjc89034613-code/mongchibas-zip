@@ -910,7 +910,8 @@ document.querySelectorAll(".col-head [data-add]").forEach(b => b.onclick = () =>
 function renderRooms(){
   if (!me) return;
   const rooms = myRooms().map(k => { const ms = roomMsgs(k); return { k, last: ms[ms.length-1], n: unreadOf(k) }; });
-  rooms.sort((a,b) => (a.k==="family"?-1:b.k==="family"?1:0) || (+(b.last?.date||0)) - (+(a.last?.date||0)));
+  // 순서 고정: 단톡방 → 가족(아빠·엄마·큰딸·작은딸 순, 나는 빼고)
+  const order = myRooms(); rooms.sort((a,b) => order.indexOf(a.k) - order.indexOf(b.k));
   const when = d => { if (!d) return ""; const t=new Date(); return ymd(d)===ymd(t) ? hm(d) : `${d.getMonth()+1}월 ${d.getDate()}일`; };
   const roomRow = r => `<button class="room ${r.k===curRoom?"on":""}" data-k="${r.k}">
       ${roomAvatar(r.k)}
