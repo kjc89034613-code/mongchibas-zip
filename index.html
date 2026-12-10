@@ -736,6 +736,7 @@
       <button id="pfpChange">프로필 사진 바꾸기</button>
       <button id="pushOn">알림 받기 켜기</button>
       <button id="moveSet">출퇴근 출발·도착 알림 설정</button>
+      <button id="appUpdate">🔄 앱 업데이트 <small style="color:var(--sub)" id="appVer"></small></button>
     </div>
     <input type="file" id="pfpInput" accept="image/*,application/octet-stream" hidden>
     <div class="btns"><button class="btn-sub" id="meClose">닫기</button></div>
@@ -1600,12 +1601,25 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
+const APP_VER = "v43";
+$("appVer").textContent = "(" + APP_VER + ")";
+let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
-  .then(r => { r.update().catch(()=>{}); }).catch(()=>{});
-// 새 버전이 설치되면 한 번 자동으로 새로고침
+  .then(r => { swReg = r; r.update().catch(()=>{}); }).catch(()=>{});
+// 앱으로 돌아올 때마다 새 버전 확인
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") swReg?.update().catch(()=>{}); });
+// 새 버전이 설치되면 자동으로 새로고침 (연속 새로고침만 막음)
 navigator.serviceWorker?.addEventListener("controllerchange", () => {
-  if (sessionStorage.getItem("mcb_reloaded")) return; sessionStorage.setItem("mcb_reloaded","1"); location.reload();
+  const last = +(sessionStorage.getItem("mcb_reloaded_at")||0);
+  if (Date.now() - last < 15000) return; sessionStorage.setItem("mcb_reloaded_at", Date.now()); location.reload();
 });
+// 내 메뉴 → 앱 업데이트: 저장본을 모두 지우고 최신 화면을 새로 받음
+$("appUpdate").onclick = async () => {
+  toast("최신 버전을 받는 중…");
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch(e){}
+  try { await swReg?.update(); } catch(e){}
+  location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+};
 
 // ===== 푸시 알림 =====
 const VAPID_KEY = "BAlZlEEiUByBa4odRFNc-ZTjxBw3DcwNpBeZZLLAHtQ5njb3K1Q57vFyF1a1orMSEkVHK-JgRl0ShxIb4MoPcAs";
