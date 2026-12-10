@@ -18,7 +18,7 @@
   :root{
     --chat-bg:#e7eef4;
     --bg:#f3f4f1; --card:#ffffff; --card-solid:#ffffff;
-    --ink:#262a27; --sub:#80877f; --line:#e3e6e1;
+    --ink:#262a27; --sub:#525a53; --line:#e3e6e1;
     --main:#4f6f5c; --main2:#4f6f5c; --main-soft:#e6ece7;
     --grad:#4f6f5c;
     --c-dad:#5e7f93; --c-mom:#b0877a; --c-big:#857f9e; --c-small:#6f9363;
@@ -71,7 +71,7 @@
   .msg .name{font-size:12.5px;color:var(--sub);margin:0 0 4px 6px}
   .bubble{background:var(--card-solid);padding:10px 14px;border-radius:18px 18px 18px 4px;font-size:16px;line-height:1.5;
     white-space:pre-wrap;word-break:break-word;box-shadow:var(--shadow);border:1px solid var(--line)}
-  .time{font-size:11.5px;color:#a3a8a2;flex-shrink:0;margin-bottom:3px}
+  .time{font-size:11.5px;color:#5f665f;flex-shrink:0;margin-bottom:3px}
   .meta{display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0}
   .msg.mine .meta{align-items:flex-end}
   .meta .time{margin-bottom:3px}
@@ -141,7 +141,7 @@
   .cmt .cw{font-size:12.5px;color:var(--sub);display:flex;gap:6px;align-items:center}
   .cmt .cw b{color:var(--text);font-weight:700}
   .cmt .ct{font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
-  .cmt .cdel{margin-left:auto;background:none;border:none;color:#b0b5af;font-size:12.5px;cursor:pointer;padding:0}
+  .cmt .cdel{margin-left:auto;background:none;border:none;color:#6f756f;font-size:12.5px;cursor:pointer;padding:0}
   .cmt-form{display:flex;gap:6px;margin-top:6px}
   .cmt-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:16px;background:#fff;outline:none}
   .cmt-form button{border:none;border-radius:999px;padding:0 16px;background:var(--grad);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -269,7 +269,7 @@
   .room-txt b{font-size:16px;font-weight:700}
   .room-txt small{font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .room-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;align-self:flex-start;padding-top:4px}
-  .room-meta small{font-size:12px;color:#a3a8a2;white-space:nowrap}
+  .room-meta small{font-size:12px;color:#5f665f;white-space:nowrap}
   .unread{font-style:normal;background:#e2583e;color:#fff;font-size:12px;font-weight:700;min-width:19px;height:19px;padding:0 6px;border-radius:10px;display:grid;place-items:center}
   .avatar.group{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;background:#e6e9e4;box-shadow:none;overflow:hidden}
   .avatar.group span{border-radius:30%;overflow:hidden;background:color-mix(in srgb, var(--c) 18%, #fff)}
@@ -304,8 +304,8 @@
 
   /* 날짜·시간 잘 보이게 */
   .day-sep span{background:#7d857f!important;color:#fff!important;font-size:13.5px!important;font-weight:600;padding:5px 14px!important;border:none!important}
-  .time{color:#6f766f!important;font-size:12px!important}
-  .room-meta small{color:#6f766f!important}
+  .time{color:#5f665f!important;font-size:12px!important}
+  .room-meta small{color:#5f665f!important}
 
   .avatar .pfp{width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
   .avatar.group span .pfp{border-radius:30%}
@@ -329,7 +329,7 @@
   .reply-bar .rb{flex:1;min-width:0;border-left:3px solid var(--main);padding-left:9px}
   .reply-bar .rb b{display:block;font-size:13px;color:var(--main)}
   .reply-bar .rb span{display:block;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .reply-bar button{border:none;background:none;font-size:20px;color:#9aa09a;cursor:pointer;padding:4px}
+  .reply-bar button{border:none;background:none;font-size:20px;color:#6f756f;cursor:pointer;padding:4px}
   .msg-sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:60}
   .msg-sheet.on{display:flex}
   .msg-sheet .box{background:#fff;width:100%;max-width:420px;border-radius:18px 18px 0 0;padding:8px 0 calc(10px + var(--safe-b))}
@@ -656,7 +656,7 @@
 <div class="modal-bg" id="evModal">
   <div class="modal">
     <h2 id="evModalTitle">일정 추가</h2>
-    <div class="field"><label>제목</label><input id="evTitle" maxlength="40" placeholder="예: 할머니 생신"></div>
+    <div class="field"><label>제목</label><input id="evTitle" maxlength="40"></div>
     <div class="row">
       <div class="field"><label>시작일</label><input id="evDate" type="date"></div>
       <div class="field"><label>종료일 (하루면 비워두기)</label><input id="evEndDate" type="date"></div>
@@ -1701,7 +1701,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v55";
+const APP_VER = "v56";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
