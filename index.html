@@ -556,6 +556,17 @@
   body.rail-folded .rail-edge{display:block}
   body.room-open .rail-edge{display:none!important}
   @media (min-width:1100px){ .rail-edge{display:none!important} }
+  /* 일정 카드 (짧게) */
+  .card.ev2{display:block;padding:10px 14px 6px;border-left:4px solid var(--ec);margin-bottom:8px}
+  .ev2 .ev-top{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--sub);flex-wrap:wrap}
+  .ev2 .ev-top b{color:var(--ink,#222);font-weight:700}
+  .ev2 .ev-au{font-size:12.5px;background:#f0f1ef;border-radius:999px;padding:1px 8px}
+  .ev2 .ev-line{display:flex;align-items:center;gap:8px;margin-top:3px;flex-wrap:wrap}
+  .ev2 .title{font-size:16px;font-weight:600}
+  .ev2 .who{margin:0;gap:3px}
+  .ev2 .who span{font-size:11.5px;padding:1px 7px}
+  .ev2 .memo{margin-top:2px}
+  .ev2 .cmt-toggle{font-size:13px;padding:3px 0 0}
 </style>
 </head>
 <body>
@@ -933,6 +944,7 @@ async function recountUsage(){
 
 // ===== 채팅 =====
 let messages = [], curRoom = null, reads = {};
+const openCmts = new Set(), cmtDraft = {}; // 공지·일정 댓글 펼침 상태와 쓰던 글
 const dmKey = (a,b) => [a,b].sort().join("_");
 const roomOf = m => m.room || "family";
 const myRooms = () => ["family", ...Object.keys(MEMBERS).filter(id => id!==me).map(id => dmKey(me,id))];
@@ -1343,14 +1355,16 @@ function renderDay(){
   const dw = k => "일월화수목금토"[new Date(k+"T00:00").getDay()];
   $("dayEvents").innerHTML = evs.length ? evs.map(e => {
     const who = e.members?.length ? e.members : [e.author];
-    return `<div class="card ev ${onDay(e, selDay)?"hl":""}" data-id="${e.id}">
-      <div class="bar" style="background:${MEMBERS[who[0]]?.color||"#999"}"></div>
-      <div class="t"><b class="ev-d">${md(e.date)} (${dw(e.date)})</b>${e.start ? e.start + (e.end?"<br>~ "+e.end:"") : "하루 종일"}</div>
-      <div style="flex:1"><div class="title">${esc(e.title)}</div>
-        ${e.endDate && e.endDate !== e.date ? `<div class="ev-range">📆 ${md(e.date)} ~ ${md(e.endDate)}</div>` : ""}
-        ${e.memo?`<div class="memo">${esc(e.memo)}</div>`:""}
-        <div class="who">${who.map(w=>`<span style="background:${MEMBERS[w]?.color}">${MEMBERS[w]?.role||"?"}</span>`).join("")}</div>
-      </div></div>`;
+    // 1줄: 날짜 · 시간 · 작성자 / 2줄: 제목 (+ 함께하는 가족) / 메모 / 댓글
+    const range = e.endDate && e.endDate !== e.date ? `${md(e.date)}(${dw(e.date)}) ~ ${md(e.endDate)}(${dw(e.endDate)})` : `${md(e.date)} (${dw(e.date)})`;
+    const time = e.start ? e.start + (e.end ? "~" + e.end : "") : "하루 종일";
+    return `<div class="card ev ev2 ${onDay(e, selDay)?"hl":""}" data-id="${e.id}" style="--ec:${MEMBERS[who[0]]?.color||"#999"}">
+      <div class="ev-top"><b>${range}</b><span>${time}</span><span class="ev-au">${MEMBERS[e.author]?.role||"?"}</span></div>
+      <div class="ev-line"><span class="title">${esc(e.title)}</span>
+        <span class="who">${who.map(w=>`<span style="background:${MEMBERS[w]?.color}">${MEMBERS[w]?.role||"?"}</span>`).join("")}</span></div>
+      ${e.memo?`<div class="memo">${esc(e.memo)}</div>`:""}
+      <div class="ev-cmt">${cmtHtml(e)}</div>
+    </div>`;
   }).join("") : `<div class="card muted" style="text-align:center">이 달은 일정이 없어요</div>`;
   const h = $("dayEvents").querySelector(".ev.hl"); if (h && renderDay.jump) { h.scrollIntoView({ block:"nearest", behavior:"smooth" }); }
   renderDay.jump = false;
@@ -1391,7 +1405,13 @@ function openEv(ev){
   renderWhoPick(); $("evModal").classList.add("on");
 }
 $("addEvBtn").onclick = () => openEv();
-$("dayEvents").onclick = e => { const c=e.target.closest(".ev"); if(c) openEv(events.find(x=>x.id===c.dataset.id)); };
+$("dayEvents").onclick = e => {
+  const c = e.target.closest(".ev"); if (!c) return; const ev = events.find(x=>x.id===c.dataset.id);
+  const b = e.target.closest("button[data-act]"); if (b && cmtClick(b, "schedules", ev, renderDay)) return;
+  if (e.target.closest(".cmts,.cmt-form")) return;
+  openEv(ev);
+};
+cmtForms($("dayEvents"), "schedules");
 $("evCancel").onclick = () => $("evModal").classList.remove("on");
 $("evSave").onclick = async () => {
   let endDate = $("evEndDate").value;
@@ -1610,7 +1630,6 @@ onSnapshot(query(collection(db,"notices"), orderBy("createdAt","desc"), limit(50
   if ((curPage==="notice" || isWide()) && document.visibilityState==="visible") markNoticeSeen(); else updateBadges();
 }, err => toast("공지 불러오기 실패: " + err.code));
 // 공지 댓글: 공지 문서 안 comments 배열에 {id, author, text, at} 로 저장
-const openCmts = new Set(), cmtDraft = {};
 function cmtHtml(n){
   const cs = n.comments || [], open = openCmts.has(n.id);
   return `<button class="cmt-toggle" data-act="cmt">💬 댓글 ${cs.length || ""} ${open ? "▲" : "▼"}</button>
@@ -1633,26 +1652,35 @@ function renderNotices(){
       ${cmtHtml(n)}
     </div>`).join("") : `<div class="card muted" style="text-align:center">아직 공지가 없어요</div>`);
 }
+// 댓글 공통 처리 (공지·일정): 펼치기/접기, 내 댓글 삭제, 쓰던 글 기억, 등록
+function cmtClick(b, col, item, rerender){
+  const id = item.id;
+  if (b.dataset.act==="cmt") { openCmts.has(id) ? openCmts.delete(id) : openCmts.add(id); rerender();
+    if (openCmts.has(id)) document.querySelector(`.cmt-form[data-id="${id}"] input`)?.focus(); return true; }
+  if (b.dataset.act==="cdel") { const c = (item.comments||[]).find(x=>x.id===b.dataset.cid);
+    if (c && confirm("댓글을 삭제할까요?")) updateDoc(doc(db,col,id), { comments: arrayRemove(c) }).catch(()=>toast("삭제 실패")); return true; }
+  return false;
+}
+function cmtForms(box, col){
+  box.addEventListener("input", e => { const f = e.target.closest(".cmt-form"); if (f) cmtDraft[f.dataset.id] = e.target.value; });
+  box.addEventListener("submit", async e => {
+    e.preventDefault(); const f = e.target, id = f.dataset.id, inp = f.querySelector("input"), text = inp.value.trim();
+    if (!text || !me) return;
+    try { await updateDoc(doc(db,col,id), { comments: arrayUnion({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), author: me, text, at: Date.now() }) });
+      cmtDraft[id] = ""; inp.value = ""; }
+    catch(err){ toast("댓글 저장 실패"); }
+  });
+}
 $("noticeList").onclick = async e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
   const id = b.closest(".notice").dataset.id, n = notices.find(x=>x.id===id);
-  if (b.dataset.act==="cmt") { openCmts.has(id) ? openCmts.delete(id) : openCmts.add(id); renderNotices();
-    if (openCmts.has(id)) document.querySelector(`.cmt-form[data-id="${id}"] input`)?.focus(); return; }
-  if (b.dataset.act==="cdel") { const c = (n.comments||[]).find(x=>x.id===b.dataset.cid);
-    if (c && confirm("댓글을 삭제할까요?")) updateDoc(doc(db,"notices",id), { comments: arrayRemove(c) }).catch(()=>toast("삭제 실패")); return; }
+  if (cmtClick(b, "notices", n, renderNotices)) return;
   try {
     if (b.dataset.act==="del" && confirm("공지를 삭제할까요?")) await deleteDoc(doc(db,"notices",id));
     if (b.dataset.act==="pin") await updateDoc(doc(db,"notices",id), { pinned: !n.pinned });
   } catch(err){ toast("처리 실패"); }
 };
-$("noticeList").addEventListener("input", e => { const f = e.target.closest(".cmt-form"); if (f) cmtDraft[f.dataset.id] = e.target.value; });
-$("noticeList").addEventListener("submit", async e => {
-  e.preventDefault(); const f = e.target, id = f.dataset.id, inp = f.querySelector("input"), text = inp.value.trim();
-  if (!text || !me) return;
-  try { await updateDoc(doc(db,"notices",id), { comments: arrayUnion({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), author: me, text, at: Date.now() }) });
-    cmtDraft[id] = ""; inp.value = ""; }
-  catch(err){ toast("댓글 저장 실패"); }
-});
+cmtForms($("noticeList"), "notices");
 $("addNtBtn").onclick = () => { $("ntTitle").value=""; $("ntBody").value=""; $("ntPin").checked=false; $("ntModal").classList.add("on"); };
 $("ntCancel").onclick = () => $("ntModal").classList.remove("on");
 $("ntSave").onclick = async () => {
@@ -1667,7 +1695,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v53";
+const APP_VER = "v54";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
