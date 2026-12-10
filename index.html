@@ -963,7 +963,8 @@ function closeRoom(){
   $("pageTitle").textContent = "채팅"; $("headBack").style.display = "none"; renderRooms(); syncRoomLayout(); renderRoomActions();
 }
 // 일정·운동·공지에서는 ‹ 를 누르면 채팅 목록으로 돌아감 (메뉴를 접었을 때도 이동 가능)
-$("headBack").onclick = () => curPage !== "chat" ? document.querySelector('.rail .tab[data-page="chat"]').click() : closeRoom(); $("chatBack").onclick = closeRoom;
+// 채팅 목록으로 돌아올 때는 접혀 있던 메뉴도 다시 펼쳐서 보여줌
+$("headBack").onclick = () => { if (curPage !== "chat") document.querySelector('.rail .tab[data-page="chat"]').click(); else closeRoom(); setRailFold(false); }; $("chatBack").onclick = closeRoom;
 document.querySelectorAll(".col-head [data-add]").forEach(b => b.onclick = () => $(b.dataset.add).click());
 function renderRooms(){
   if (!me) return;
@@ -1666,7 +1667,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v52";
+const APP_VER = "v53";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
