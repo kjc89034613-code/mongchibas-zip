@@ -394,7 +394,7 @@
   .room-list .usage{margin-top:auto;margin-bottom:12px}
   .room-list .fam-sec + .room, .room-list .room{width:100%}
   @media (min-width:1100px){
-    main{grid-template-columns:repeat(6,minmax(0,1fr))}
+    main{grid-template-columns:repeat(7,minmax(0,1fr))}
     #page-chat,#page-chat.on{grid-column:1 / 3;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;background:#fff}
     #page-chat .col-head{grid-column:2;grid-row:1}
     #page-chat .room-list{display:flex!important;grid-column:1;grid-row:1 / 5;border-right:1px solid var(--line);padding-top:0;overflow-y:auto;background:#fff}
@@ -597,6 +597,53 @@
   .shop-item .st small{font-size:12.5px;color:var(--sub);font-weight:500}
   .shop-item.done .st b{text-decoration:line-through;color:#8a918b;font-weight:500}
   .shop-item .x{border:none;background:none;color:#8a918b;font-size:17px;padding:4px 6px}
+  /* 영수증 */
+  .rc-head{display:flex;align-items:center;justify-content:space-between;margin:26px 4px 8px;padding-top:14px;border-top:1px dashed var(--line)}
+  .rc-head b{font-size:17px;font-weight:800}
+  .rc-up{border:none;background:var(--grad);color:#fff;border-radius:12px;padding:9px 14px;font:inherit;font-size:14.5px;font-weight:700}
+  .rc-cal-head{margin-top:4px}
+  .rc-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+  .rc-card .rh{display:flex;align-items:center;gap:8px}
+  .rc-card .rh b{font-size:16px;font-weight:700;flex:1;min-width:0}
+  .rc-card .rh span{font-size:13px;color:var(--sub);font-weight:500}
+  .rc-card .rh img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+  .rc-card ul{list-style:none;margin:8px 0 0;padding:0;font-size:14.5px}
+  .rc-card li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dotted #e6e9e5}
+  .rc-card li:last-child{border-bottom:none}
+  .rc-card .sum{display:flex;justify-content:space-between;margin-top:8px;font-weight:800;font-size:15px}
+  .rc-card .edit{border:none;background:none;color:var(--main);font:inherit;font-size:13.5px;font-weight:700;padding:2px 4px}
+  .rc-status{font-size:14px;font-weight:600;color:var(--main);margin:-6px 0 10px}
+  .rc-img{display:block;max-width:100%;max-height:220px;margin:0 auto 12px;border-radius:10px;border:1px solid var(--line)}
+  .rc-row{display:flex;gap:6px;margin-bottom:6px}
+  .rc-row input{border:1.6px solid #9db3a5;border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;min-width:0;background:#fbfcfb}
+  .rc-row .n{flex:1}
+  .rc-row .p{width:96px;text-align:right}
+  .rc-row button{border:none;background:none;color:#8a918b;font-size:16px;padding:0 4px}
+  .rc-addrow{border:none;background:none;color:var(--main);font:inherit;font-size:14px;font-weight:700;padding:4px 0}
+  .rc-total{text-align:right;font-size:16px;margin-top:4px}
+  .rc-total b{font-size:18px;font-weight:800}
+  #rcCal .d .dots i,#rcCal .dot{background:#c27a2c}
+  /* 레시피 */
+  .rcp-search{width:100%;box-sizing:border-box;border:1.6px solid #9db3a5;border-radius:14px;padding:10px 14px;font:inherit;font-size:16px;margin:6px 0 12px;background:#fbfcfb;outline:none}
+  .rcp-card{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
+  .rcp-card img,.rcp-card .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#eef2ee;display:grid;place-items:center;font-size:28px}
+  .rcp-card .rt{flex:1;min-width:0}
+  .rcp-card .rt b{display:block;font-size:16.5px;font-weight:700}
+  .rcp-card .rt span{display:block;font-size:13.5px;color:var(--sub);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .rcp-card .rt small{font-size:12.5px;color:var(--sub);font-weight:500}
+  .rcp-photo{display:flex;align-items:center;gap:8px}
+  .rcp-photo img{width:64px;height:64px;object-fit:cover;border-radius:10px;display:none}
+  .rcp-photo img.on{display:block}
+  .rcp-photo .btn-sub{border:none;border-radius:12px;padding:10px 14px;font:inherit;font-weight:600}
+  .rcpv-img{display:none;width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-bottom:12px}
+  .rcpv-img.on{display:block}
+  #rcpView h2{margin-bottom:4px}
+  .rcpv-meta{font-size:13.5px;color:var(--sub);font-weight:500;margin-bottom:12px}
+  .rcpv-sec{font-size:15px;font-weight:800;margin:14px 0 6px;color:var(--main)}
+  .rcpv-ing{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px dotted #e3e6e1;font-size:15.5px}
+  .rcpv-ing input{width:20px;height:20px;accent-color:var(--main)}
+  .rcpv-cart{margin-top:10px;border:none;background:var(--main-soft);color:var(--main);border-radius:12px;padding:10px 14px;font:inherit;font-size:14.5px;font-weight:700;width:100%}
+  .rcpv-steps{font-size:15.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
 <body>
@@ -607,6 +654,7 @@
     <button class="tab" data-page="workout" title="운동"><svg viewBox="0 0 24 24"><rect x="1.8" y="9" width="3" height="6" rx="1.2"/><rect x="4.6" y="6.5" width="3.6" height="11" rx="1.4"/><rect x="7.9" y="10.6" width="8.2" height="2.8" rx="1"/><rect x="15.8" y="6.5" width="3.6" height="11" rx="1.4"/><rect x="19.2" y="9" width="3" height="6" rx="1.2"/></svg></button>
     <button class="tab" data-page="notice" title="공지"><svg viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg><i class="dotb" id="ntBadge"></i></button>
     <button class="tab" data-page="shop" title="장보기"><svg viewBox="0 0 24 24"><circle cx="9" cy="7.6" r="3.3"/><circle cx="14.6" cy="7.2" r="3.6"/><path d="M2.6 9.4h18.8a.9.9 0 0 1 .88 1.08l-1.75 8.4a2.6 2.6 0 0 1-2.55 2.07H6.02a2.6 2.6 0 0 1-2.55-2.07L1.72 10.48A.9.9 0 0 1 2.6 9.4z"/><path class="cut" d="M9.8 13.2v1.3a2.2 2.2 0 0 0 4.4 0v-1.3"/><path class="cut" d="M1.5 9.2h21"/><path class="cut" d="M11.4 5.4a3.3 3.3 0 0 1 0 4"/></svg></button>
+    <button class="tab" data-page="recipe" title="레시피"><svg viewBox="0 0 24 24"><rect x="4.2" y="12" width="15.6" height="9" rx="2.6"/><rect x="2.4" y="10.2" width="19.2" height="2.6" rx="1.3"/><rect x="1" y="13.4" width="3.6" height="1.9" rx=".9"/><rect x="19.4" y="13.4" width="3.6" height="1.9" rx=".9"/><path d="M3.3 2.1l6.2 6.2" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round"/><ellipse cx="11.1" cy="8.6" rx="2.6" ry="1.6" transform="rotate(40 11.1 8.6)"/><circle cx="16.3" cy="3.4" r="1.7"/><circle cx="18.6" cy="2.7" r="1.9"/><circle cx="20.9" cy="3.6" r="1.6"/><rect x="16" y="3.8" width="5.6" height="3.5" rx=".8"/><path class="cut" d="M16 5.9h5.6"/></svg></button>
     <div class="rail-gap"></div>
     <button class="me-chip" id="meChip" title="사용자 바꾸기"><span class="avatar" id="meAvatar"></span><span id="meName"></span></button>
   </aside>
@@ -671,7 +719,26 @@
       <div class="scroll">
         <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="살 것 적기 (예: 우유 2개)" autocomplete="off"><button>추가</button></form>
         <div id="shopList"></div>
+        <div class="rc-head">
+          <b>🧾 영수증</b>
+          <button class="rc-up" id="rcUpBtn">＋ 영수증 올리기</button>
+        </div>
+        <input type="file" id="rcInput" accept="image/*" hidden>
+        <div class="cal-head rc-cal-head">
+          <button id="rcPrev">‹</button><button class="cal-toggle" id="rcToggle"><b id="rcMonth"></b><span id="rcArrow">▾ 달력</span></button><button id="rcNext">›</button>
+        </div>
+        <div class="card cal-card folded" id="rcCalCard"><div class="cal" id="rcCal"></div></div>
+        <div class="sec-title" id="rcDayLabel"></div>
+        <div id="rcDay"></div>
       </div>
+    </section>
+    <section class="page" id="page-recipe">
+      <div class="col-head"><h2>레시피</h2><button class="head-btn" data-add="addRcpBtn" title="레시피 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <div class="scroll">
+        <input class="rcp-search" id="rcpSearch" placeholder="🔍 레시피·재료 찾기">
+        <div id="rcpList"></div>
+      </div>
+      <button class="fab" id="addRcpBtn">＋ 레시피 추가</button>
     </section>
   </main>
 
@@ -807,6 +874,61 @@
 </div>
 
 <!-- 공지 모달 -->
+<div class="modal-bg" id="rcModal">
+  <div class="modal">
+    <h2 id="rcTitle">영수증 확인</h2>
+    <div class="rc-status" id="rcStatus"></div>
+    <img class="rc-img" id="rcImg" alt="">
+    <div class="row">
+      <div class="field"><label>구매일</label><input type="date" id="rcDate"></div>
+      <div class="field"><label>가게</label><input id="rcStore" maxlength="30"></div>
+    </div>
+    <div class="field"><label>구매 내역 (틀린 건 고치거나 지우세요)</label><div id="rcItems"></div>
+      <button class="rc-addrow" id="rcAddRow">＋ 줄 추가</button></div>
+    <div class="rc-total">합계 <b id="rcTotal">0원</b></div>
+    <div class="btns">
+      <button class="btn-del" id="rcDel">삭제</button>
+      <button class="btn-sub" id="rcCancel">닫기</button>
+      <button class="btn-main" id="rcSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="rcpModal">
+  <div class="modal">
+    <h2 id="rcpModalTitle">레시피 추가</h2>
+    <div class="field"><label>요리 이름</label><input id="rcpTitle" maxlength="40"></div>
+    <div class="field"><label>재료 (한 줄에 하나씩)</label><textarea id="rcpIng" rows="5" maxlength="1500" placeholder="돼지고기 300g&#10;김치 1/4포기&#10;두부 1모"></textarea></div>
+    <div class="field"><label>만드는 법</label><textarea id="rcpSteps" rows="7" maxlength="4000" placeholder="1. 고기를 볶는다&#10;2. 김치를 넣는다"></textarea></div>
+    <div class="field"><label>사진 (선택)</label>
+      <div class="rcp-photo"><img id="rcpPhotoPv" alt=""><button class="btn-sub" id="rcpPhotoBtn" type="button">사진 고르기</button><button class="rc-addrow" id="rcpPhotoDel" type="button">사진 빼기</button></div>
+      <input type="file" id="rcpPhotoInput" accept="image/*" hidden></div>
+    <div class="btns">
+      <button class="btn-del" id="rcpDel">삭제</button>
+      <button class="btn-sub" id="rcpCancel">취소</button>
+      <button class="btn-main" id="rcpSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="rcpView">
+  <div class="modal">
+    <img class="rcpv-img" id="rcpvImg" alt="">
+    <h2 id="rcpvTitle"></h2>
+    <div class="rcpv-meta" id="rcpvMeta"></div>
+    <div class="rcpv-sec">재료</div>
+    <div id="rcpvIng"></div>
+    <button class="rcpv-cart" id="rcpvCart">🛒 고른 재료 장보기에 담기</button>
+    <div class="rcpv-sec">만드는 법</div>
+    <div class="rcpv-steps" id="rcpvSteps"></div>
+    <div class="ev-cmt" id="rcpvCmt"></div>
+    <div class="btns">
+      <button class="btn-sub" id="rcpvEdit">수정</button>
+      <button class="btn-main" id="rcpvClose">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="ntModal">
   <div class="modal">
     <h2>공지 쓰기</h2>
@@ -930,7 +1052,7 @@ document.addEventListener("touchend", e => {
   // 그 밖에서 왼쪽으로 밀기 → 다음 화면 (채팅 → 일정 → 운동 → 공지), 오른쪽으로 밀기 → 이전 화면
   // 채팅 화면에서 오른쪽으로 밀기 → 접힌 메뉴 펼치기
   const folded = document.body.classList.contains("rail-folded"), onRail = !folded && startX0 < 64, onGrip = folded && startX0 < 40;
-  const order = ["chat","cal","workout","notice","shop"], i = order.indexOf(curPage);
+  const order = ["chat","cal","workout","notice","shop","recipe"], i = order.indexOf(curPage);
   const go = p => document.querySelector(`.rail .tab[data-page="${p}"]`).click();
   if (dx < 0) { if (onRail) setRailFold(true); else if (i < order.length-1) go(order[i+1]); }
   else { if (onGrip) setRailFold(false); else if (i > 0) go(order[i-1]); else if (folded) setRailFold(false); }
@@ -943,13 +1065,13 @@ if (!me || !MEMBERS[me]) $("whoScreen").classList.add("on"); else renderMe();
 
 // ===== 탭 =====
 let curPage = "chat";
-const TITLES = { chat: "채팅", cal: "일정", workout: "운동", notice: "공지사항", shop: "장보기" };
-$("headAdd").onclick = () => { if (curPage==="cal") $("addEvBtn").click(); else if (curPage==="notice") $("addNtBtn").click(); else if (curPage==="workout") $("addWkBtn").click(); };
+const TITLES = { chat: "채팅", cal: "일정", workout: "운동", notice: "공지사항", shop: "장보기", recipe: "레시피" };
+$("headAdd").onclick = () => { if (curPage==="recipe") return $("addRcpBtn").click(); if (curPage==="cal") $("addEvBtn").click(); else if (curPage==="notice") $("addNtBtn").click(); else if (curPage==="workout") $("addWkBtn").click(); };
 document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   curPage = b.dataset.page;
   document.querySelectorAll(".rail .tab").forEach(x => x.classList.toggle("on", x===b));
   $("pageTitle").textContent = TITLES[curPage];
-  { const on = curPage==="cal"||curPage==="notice"||curPage==="workout"; $("headAdd").style.visibility = on ? "visible" : "hidden"; $("headAdd").style.display = on ? "" : "none"; }
+  { const on = curPage==="cal"||curPage==="notice"||curPage==="workout"||curPage==="recipe"; $("headAdd").style.visibility = on ? "visible" : "hidden"; $("headAdd").style.display = on ? "" : "none"; }
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-"+curPage));
   if (curPage === "chat") closeRoom();
   else { curRoom = null; $("page-chat").classList.remove("in-room"); $("headBack").style.display = "grid"; syncRoomLayout(); }
@@ -1756,7 +1878,7 @@ function renderShop(){
   const nm = id => MEMBERS[id]?.name.slice(1) || "?";
   const row = x => `<div class="shop-item ${x.done?"done":""}" data-id="${x.id}">
       <button class="ck" data-act="ck">${x.done?"✓":""}</button>
-      <div class="st"><b>${esc(x.text)}</b><small>${nm(x.author)} 추가${x.done ? ` · ${nm(x.doneBy)} 구매` : ""}</small></div>
+      <div class="st"><b>${esc(x.text)}</b><small>${nm(x.author)} 추가${x.from ? ` · 🍲 ${esc(x.from)}` : ""}${x.done ? ` · ${nm(x.doneBy)} 구매` : ""}</small></div>
       <button class="x" data-act="del" title="지우기">✕</button></div>`;
   $("shopList").innerHTML = (todo.length ? todo.map(row).join("") : `<div class="card muted" style="text-align:center">살 것이 없어요 🛒</div>`)
     + (done.length ? `<div class="shop-sec"><span>구매 완료 ${done.length}</span><button data-act="clear">모두 지우기</button></div>` + done.map(row).join("") : "");
@@ -1778,8 +1900,200 @@ $("shopList").onclick = async e => {
   } catch(err){ toast("처리 실패"); }
 };
 
+// ===== 사진 한 장 올리기 (영수증·레시피 공용) =====
+async function uploadImage(file, folder, label){
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g,"") || "jpg";
+  const path = `${folder}/${Date.now()}_${me}_${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const task = uploadBytesResumable(ref(storage, path), file, { contentType: file.type || "image/jpeg" });
+  await new Promise((res, rej) => task.on("state_changed",
+    st => showUp(`${label} ${Math.round(st.bytesTransferred / st.totalBytes * 100)}%`, st.bytesTransferred / st.totalBytes * 100), rej, res));
+  hideUp();
+  const url = await getDownloadURL(ref(storage, path));
+  setDoc(doc(db,"stats","storage"), { totalBytes: increment(file.size) }, { merge:true }).catch(()=>{});
+  return { url, path, size: file.size };
+}
+async function removeImage(path, size){
+  if (!path) return;
+  try { await deleteObject(ref(storage, path)); } catch(e){}
+  if (size) setDoc(doc(db,"stats","storage"), { totalBytes: increment(-size) }, { merge:true }).catch(()=>{});
+}
+function showImage(url, info){ $("viewerImg").src = url; $("viewerSave").href = url; $("viewerInfo").textContent = info || ""; $("viewer").classList.add("on"); }
+const won = n => (Math.round(+n || 0)).toLocaleString("ko-KR") + "원";
+
+// ===== 영수증: 올리면 서버(구글 글자 인식)가 읽어서 구매 내역을 채워 줌 → 확인·수정 후 저장 =====
+let receipts = [], rcY, rcM, rcSel = ymd(new Date()), rcEditing = null, rcWait = null;
+{ const t = new Date(); rcY = t.getFullYear(); rcM = t.getMonth(); }
+onSnapshot(query(collection(db,"receipts"), orderBy("createdAt","desc"), limit(500)), snap => {
+  receipts = snap.docs.map(d => ({ id:d.id, ...d.data({serverTimestamps:"estimate"}) }));
+  renderRcCal();
+  if (rcEditing) { const r = receipts.find(x => x.id === rcEditing.id);
+    if (r && rcEditing.status === "reading" && r.status !== "reading") { clearTimeout(rcWait); fillRc(r); } }
+}, () => {});
+$("rcUpBtn").onclick = () => $("rcInput").click();
+$("rcInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || !me) return;
+  try {
+    const up = await uploadImage(f, "receipts", "영수증 올리는 중");
+    const r = { author: me, date: ymd(new Date()), store: "", items: [], total: 0, status: "reading",
+      imageUrl: up.url, imagePath: up.path, imageSize: up.size, createdAt: serverTimestamp() };
+    const d = await addDoc(collection(db,"receipts"), r);
+    openRc({ id: d.id, ...r });
+    // 30초 안에 못 읽으면 직접 입력하도록 안내
+    rcWait = setTimeout(() => { if (rcEditing?.id === d.id && rcEditing.status === "reading") { rcEditing.status = "manual"; $("rcStatus").textContent = "자동으로 읽지 못했어요. 직접 적어 주세요."; if (!$("rcItems").children.length) addRcRow(); } }, 30000);
+  } catch(err){ hideUp(); toast("영수증 올리기 실패: " + (err.code || err.message)); }
+};
+function rcRowHtml(it = {}){ return `<div class="rc-row"><input class="n" placeholder="품목" value="${esc(it.name||"")}"><input class="p" inputmode="numeric" placeholder="금액" value="${it.price ? it.price : ""}"><button type="button" class="rm">✕</button></div>`; }
+function addRcRow(it){ $("rcItems").insertAdjacentHTML("beforeend", rcRowHtml(it)); sumRc(); }
+function sumRc(){ const t = [...$("rcItems").querySelectorAll(".p")].reduce((a,x) => a + (+x.value.replace(/[^\d]/g,"") || 0), 0); $("rcTotal").textContent = won(t); return t; }
+function openRc(r){
+  rcEditing = { ...r }; $("rcImg").src = r.imageUrl || ""; $("rcImg").style.display = r.imageUrl ? "" : "none";
+  $("rcDel").style.display = r.author === me ? "" : "none";
+  fillRc(r); $("rcModal").classList.add("on");
+}
+function fillRc(r){
+  rcEditing = { ...rcEditing, ...r };
+  $("rcTitle").textContent = r.status === "reading" ? "영수증 읽는 중…" : "영수증 확인";
+  $("rcStatus").textContent = r.status === "reading" ? "⏳ 글자를 읽고 있어요 (몇 초 걸려요)"
+    : r.status === "failed" ? "자동으로 읽지 못했어요. 직접 적어 주세요." : r.status === "read" ? "✅ 다 읽었어요. 틀린 곳만 고쳐서 저장하세요." : "";
+  $("rcDate").value = r.date || ymd(new Date()); $("rcStore").value = r.store || "";
+  $("rcItems").innerHTML = (r.items || []).map(rcRowHtml).join("");
+  if (r.status !== "reading" && !(r.items||[]).length) addRcRow();
+  sumRc();
+}
+$("rcItems").addEventListener("input", sumRc);
+$("rcItems").addEventListener("click", e => { if (e.target.closest(".rm")) { e.target.closest(".rc-row").remove(); sumRc(); } });
+$("rcAddRow").onclick = () => addRcRow();
+$("rcCancel").onclick = () => { $("rcModal").classList.remove("on"); rcEditing = null; clearTimeout(rcWait); };
+$("rcSave").onclick = async () => {
+  if (!rcEditing) return;
+  const items = [...$("rcItems").querySelectorAll(".rc-row")].map(row => ({ name: row.querySelector(".n").value.trim(), price: +row.querySelector(".p").value.replace(/[^\d]/g,"") || 0 })).filter(x => x.name);
+  const date = $("rcDate").value || ymd(new Date());
+  try { await updateDoc(doc(db,"receipts",rcEditing.id), { date, store: $("rcStore").value.trim(), items, total: sumRc(), status: "saved" });
+    $("rcModal").classList.remove("on"); rcEditing = null; clearTimeout(rcWait); toast("영수증을 저장했어요");
+    rcSel = date; const d = new Date(date+"T00:00"); rcY = d.getFullYear(); rcM = d.getMonth(); renderRcCal(); }
+  catch(err){ toast("저장 실패"); }
+};
+$("rcDel").onclick = async () => {
+  if (!rcEditing || !confirm("이 영수증을 삭제할까요?")) return;
+  const r = rcEditing; $("rcModal").classList.remove("on"); rcEditing = null; clearTimeout(rcWait);
+  try { await deleteDoc(doc(db,"receipts",r.id)); removeImage(r.imagePath, r.imageSize); toast("삭제했어요"); } catch(err){ toast("삭제 실패"); }
+};
+function renderRcCal(){
+  $("rcMonth").textContent = `${rcY}년 ${rcM+1}월`;
+  const first = new Date(rcY, rcM, 1), start = new Date(first), today = ymd(new Date()); start.setDate(1 - first.getDay());
+  const days = new Set(receipts.filter(r => r.status !== "reading").map(r => r.date));
+  let html = "일월화수목금토".split("").map(d=>`<div class="dow">${d}</div>`).join("");
+  for (let i=0;i<42;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i); const key = ymd(d);
+    if (i>=35 && d.getMonth()!==rcM) break;
+    html += `<button class="d ${d.getMonth()!==rcM?"other":""} ${d.getDay()===0?"sun":""} ${d.getDay()===6?"sat":""} ${key===today?"today":""} ${key===rcSel?"sel":""}" data-key="${key}">
+      <span class="n">${d.getDate()}</span><span class="dots">${days.has(key) ? `<i class="dot" style="background:#c27a2c"></i>` : ""}</span></button>`;
+  }
+  $("rcCal").innerHTML = html;
+  // 고른 날이 있으면 그날, 아니면 이 달 전체 영수증
+  const mFrom = ymd(new Date(rcY, rcM, 1)), mTo = ymd(new Date(rcY, rcM+1, 0));
+  const list = receipts.filter(r => r.status !== "reading" && (rcSel ? r.date === rcSel : (r.date >= mFrom && r.date <= mTo)))
+    .sort((a,b) => b.date.localeCompare(a.date));
+  const sel = rcSel ? new Date(rcSel+"T00:00") : null;
+  const tot = list.reduce((a,r) => a + (+r.total||0), 0);
+  $("rcDayLabel").textContent = sel ? `${sel.getMonth()+1}월 ${sel.getDate()}일 구매 ${list.length ? "· " + won(tot) : ""}` : `${rcM+1}월 구매 · ${won(tot)}`;
+  $("rcDay").innerHTML = list.length ? list.map(r => `<div class="rc-card" data-id="${r.id}">
+      <div class="rh">${r.imageUrl ? `<img src="${esc(r.imageUrl)}" data-act="img" alt="영수증">` : ""}<b>${esc(r.store || "영수증")}</b>
+        <span>${md(r.date)} · ${MEMBERS[r.author]?.name.slice(1)||"?"}</span><button class="edit" data-act="edit">수정</button></div>
+      <ul>${(r.items||[]).map(it => `<li><span>${esc(it.name)}</span><span>${won(it.price)}</span></li>`).join("")}</ul>
+      <div class="sum"><span>합계</span><span>${won(r.total)}</span></div></div>`).join("")
+    : `<div class="card muted" style="text-align:center">${sel ? "이날 올린 영수증이 없어요" : "이 달 영수증이 없어요"}</div>`;
+}
+$("rcCal").onclick = e => { const b = e.target.closest(".d"); if (!b) return; rcSel = rcSel === b.dataset.key ? null : b.dataset.key; renderRcCal(); };
+$("rcPrev").onclick = () => { rcM--; if (rcM<0){rcM=11;rcY--;} rcSel = null; renderRcCal(); };
+$("rcNext").onclick = () => { rcM++; if (rcM>11){rcM=0;rcY++;} rcSel = null; renderRcCal(); };
+$("rcToggle").onclick = () => { const f = $("rcCalCard").classList.toggle("folded"); $("rcArrow").textContent = f ? "▾ 달력" : "▴ 접기"; };
+$("rcDay").onclick = e => {
+  const c = e.target.closest(".rc-card"); if (!c) return; const r = receipts.find(x => x.id === c.dataset.id); if (!r) return;
+  const b = e.target.closest("[data-act]");
+  if (b?.dataset.act === "img") showImage(r.imageUrl, `영수증 · ${md(r.date)}`);
+  else if (b?.dataset.act === "edit") openRc(r);
+};
+
+// ===== 레시피 =====
+let recipes = [], rcpEditing = null, rcpPhoto = null, rcpViewId = null;
+onSnapshot(query(collection(db,"recipes"), orderBy("createdAt","desc"), limit(300)), snap => {
+  recipes = snap.docs.map(d => ({ id:d.id, ...d.data({serverTimestamps:"estimate"}) }));
+  renderRecipes(); if (rcpViewId) viewRecipe(rcpViewId, true);
+}, () => {});
+const ingOf = r => (r.ingredients || "").split("\n").map(x => x.trim()).filter(Boolean);
+function renderRecipes(){
+  const q = $("rcpSearch").value.trim();
+  const list = recipes.filter(r => !q || r.title.includes(q) || (r.ingredients||"").includes(q));
+  $("rcpList").innerHTML = list.length ? list.map(r => `<div class="rcp-card" data-id="${r.id}">
+      ${r.photoUrl ? `<img src="${esc(r.photoUrl)}" alt="" loading="lazy">` : `<div class="ph">🍲</div>`}
+      <div class="rt"><b>${esc(r.title)}</b><span>${esc(ingOf(r).join(", ") || "재료 없음")}</span>
+        <small>${MEMBERS[r.author]?.name.slice(1)||"?"}${(r.comments||[]).length ? ` · 💬 ${r.comments.length}` : ""}</small></div></div>`).join("")
+    : `<div class="card muted" style="text-align:center">${q ? "찾는 레시피가 없어요" : "아직 레시피가 없어요<br>＋ 로 우리 집 요리법을 적어 보세요"}</div>`;
+}
+$("rcpSearch").oninput = renderRecipes;
+$("rcpList").onclick = e => { const c = e.target.closest(".rcp-card"); if (c) viewRecipe(c.dataset.id); };
+function viewRecipe(id, refresh){
+  const r = recipes.find(x => x.id === id); if (!r) { $("rcpView").classList.remove("on"); rcpViewId = null; return; }
+  rcpViewId = id;
+  $("rcpvImg").src = r.photoUrl || ""; $("rcpvImg").classList.toggle("on", !!r.photoUrl);
+  $("rcpvTitle").textContent = r.title;
+  $("rcpvMeta").textContent = `${MEMBERS[r.author]?.name.slice(1)||"?"} 등록`;
+  if (!refresh) $("rcpvIng").innerHTML = ingOf(r).map((x,i) => `<label class="rcpv-ing"><input type="checkbox" data-i="${i}" checked>${esc(x)}</label>`).join("") || `<div class="muted">재료가 없어요</div>`;
+  $("rcpvCart").style.display = ingOf(r).length ? "" : "none";
+  $("rcpvSteps").textContent = r.steps || "";
+  $("rcpvCmt").innerHTML = cmtHtml(r);
+  $("rcpvEdit").style.display = r.author === me ? "" : "none";
+  $("rcpView").classList.add("on");
+}
+$("rcpvClose").onclick = () => { $("rcpView").classList.remove("on"); rcpViewId = null; };
+$("rcpView").addEventListener("click", e => { if (e.target === $("rcpView")) rcpViewId = null;
+  const b = e.target.closest("button[data-act]"); if (!b) return; const r = recipes.find(x => x.id === rcpViewId); if (r) cmtClick(b, "recipes", r, () => viewRecipe(r.id, true)); });
+cmtForms($("rcpvCmt"), "recipes");
+$("rcpvCart").onclick = async () => {
+  const r = recipes.find(x => x.id === rcpViewId); if (!r) return;
+  const pick = [...$("rcpvIng").querySelectorAll("input:checked")].map(x => ingOf(r)[+x.dataset.i]);
+  if (!pick.length) return toast("담을 재료를 골라 주세요");
+  try { await Promise.all(pick.map(text => addDoc(collection(db,"shopping"), { text, author: me, done: false, from: r.title, createdAt: serverTimestamp() })));
+    toast(`장보기에 ${pick.length}개 담았어요 🛒`); } catch(err){ toast("담기 실패"); }
+};
+$("rcpvEdit").onclick = () => { const r = recipes.find(x => x.id === rcpViewId); $("rcpView").classList.remove("on"); rcpViewId = null; openRcp(r); };
+function openRcp(r){
+  rcpEditing = r || null; rcpPhoto = null;
+  $("rcpModalTitle").textContent = r ? "레시피 수정" : "레시피 추가";
+  $("rcpTitle").value = r?.title || ""; $("rcpIng").value = r?.ingredients || ""; $("rcpSteps").value = r?.steps || "";
+  $("rcpPhotoPv").src = r?.photoUrl || ""; $("rcpPhotoPv").classList.toggle("on", !!r?.photoUrl);
+  $("rcpPhotoDel").style.display = r?.photoUrl ? "" : "none";
+  $("rcpDel").style.display = r ? "" : "none";
+  $("rcpModal").classList.add("on");
+}
+$("addRcpBtn").onclick = () => openRcp(null);
+$("rcpCancel").onclick = () => $("rcpModal").classList.remove("on");
+$("rcpPhotoBtn").onclick = () => $("rcpPhotoInput").click();
+$("rcpPhotoInput").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  rcpPhoto = f; $("rcpPhotoPv").src = URL.createObjectURL(f); $("rcpPhotoPv").classList.add("on"); $("rcpPhotoDel").style.display = ""; };
+$("rcpPhotoDel").onclick = () => { rcpPhoto = "remove"; $("rcpPhotoPv").classList.remove("on"); $("rcpPhotoDel").style.display = "none"; };
+$("rcpSave").onclick = async () => {
+  const title = $("rcpTitle").value.trim(); if (!title) return toast("요리 이름을 적어 주세요");
+  const data = { title, ingredients: $("rcpIng").value.trim(), steps: $("rcpSteps").value.trim() };
+  try {
+    if (rcpPhoto && rcpPhoto !== "remove") { const up = await uploadImage(rcpPhoto, "recipes", "사진 올리는 중");
+      if (rcpEditing?.photoPath) removeImage(rcpEditing.photoPath, rcpEditing.photoSize);
+      Object.assign(data, { photoUrl: up.url, photoPath: up.path, photoSize: up.size }); }
+    if (rcpPhoto === "remove" && rcpEditing?.photoPath) { removeImage(rcpEditing.photoPath, rcpEditing.photoSize); Object.assign(data, { photoUrl: "", photoPath: "", photoSize: 0 }); }
+    if (rcpEditing) await updateDoc(doc(db,"recipes",rcpEditing.id), { ...data, updatedAt: serverTimestamp() });
+    else await addDoc(collection(db,"recipes"), { ...data, author: me, createdAt: serverTimestamp() });
+    $("rcpModal").classList.remove("on"); toast("레시피를 저장했어요");
+  } catch(err){ hideUp(); toast("저장 실패: " + (err.code || err.message)); }
+};
+$("rcpDel").onclick = async () => {
+  if (!rcpEditing || !confirm("이 레시피를 삭제할까요?")) return;
+  try { await deleteDoc(doc(db,"recipes",rcpEditing.id)); removeImage(rcpEditing.photoPath, rcpEditing.photoSize); $("rcpModal").classList.remove("on"); toast("삭제했어요"); }
+  catch(err){ toast("삭제 실패"); }
+};
+
 // ===== PWA 서비스워커 =====
-const APP_VER = "v65";
+const APP_VER = "v66";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })

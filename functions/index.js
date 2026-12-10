@@ -102,3 +102,107 @@ exports.move = onRequest({ cors: true }, async (req, res) => {
     createdAt: admin.firestore.FieldValue.serverTimestamp() });
   res.send("OK");
 });
+
+// ===== 영수증 읽기 =====
+// 앱에서 영수증 사진을 올리면(receipts 문서 생성, status: "reading"),
+// 구글 Cloud Vision 글자 인식으로 읽어서 가게·날짜·품목·금액·합계를 채워 넣습니다.
+// (구글 클라우드에서 "Cloud Vision API" 사용 설정 필요, 매달 1,000장까지 무료)
+const SKIP = /(합\s*계|총\s*액|총\s*금|소\s*계|부\s*가\s*세|과\s*세|면\s*세|세\s*액|공급\s*가|카\s*드|결\s*제|받을|거스름|거스름돈|현\s*금|포인트|승\s*인|할\s*인|쿠\s*폰|사업자|전\s*화|TEL|tel|주\s*소|대\s*표|영수증|단\s*가|수\s*량|금\s*액|상품명|품\s*명|일\s*시|번\s*호|가맹|매\s*출|잔\s*액|적\s*립|회\s*원|교환|환불|POS|pos|계산원|캐셔|담당|신용|체크|일시불|할부|면세물품|과세물품|부가가치|감사합니다|www|http)/;
+const TOTAL = /(결\s*제\s*금\s*액|받을\s*금\s*액|청구\s*금\s*액|총\s*결\s*제|합\s*계\s*금\s*액|판매\s*합\s*계|총\s*합\s*계|합\s*계|총\s*액|총\s*금\s*액)/;
+const MONEY = /-?\d{1,3}(?:[,.]\d{3})+|\d{3,7}/g;
+
+// 글자 조각(단어)들을 위치(y)로 묶어 한 줄씩 만듦 → 표 모양 영수증도 "품목 … 금액" 한 줄이 됨
+function buildLines(words) {
+  const ws = words.map(w => {
+    const v = (w.boundingPoly && w.boundingPoly.vertices) || [];
+    const xs = v.map(p => p.x || 0), ys = v.map(p => p.y || 0);
+    const top = Math.min(...ys), bot = Math.max(...ys);
+    return { t: w.description, x: Math.min(...xs), yc: (top + bot) / 2, h: Math.max(1, bot - top) };
+  }).filter(w => w.t && isFinite(w.yc));
+  if (!ws.length) return [];
+  const hs = ws.map(w => w.h).sort((a, b) => a - b), mh = hs[Math.floor(hs.length / 2)] || 10;
+  ws.sort((a, b) => a.yc - b.yc);
+  const rows = [];
+  for (const w of ws) {
+    const r = rows[rows.length - 1];
+    if (r && Math.abs(w.yc - r.yc) < mh * 0.55) { r.ws.push(w); r.yc = (r.yc * (r.ws.length - 1) + w.yc) / r.ws.length; }
+    else rows.push({ yc: w.yc, ws: [w] });
+  }
+  return rows.map(r => r.ws.sort((a, b) => a.x - b.x).map(w => w.t).join(" ").replace(/\s+([,.])\s*/g, "$1"));
+}
+const toNum = s => +String(s).replace(/[,.](?=\d{3}\b)/g, "").replace(/[^\d-]/g, "") || 0;
+
+function parseReceipt(lines) {
+  const out = { store: "", date: "", items: [], total: 0 };
+  // 날짜
+  for (const l of lines) {
+    let m = l.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+    if (!m) { const k = l.match(/\b(\d{2})[.\-\/](\d{2})[.\-\/](\d{2})\b/); if (k && +k[2] <= 12 && +k[3] <= 31) m = [0, "20" + k[1], k[2], k[3]]; }
+    if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) { out.date = `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`; break; }
+  }
+  // 가게 이름: 위쪽 몇 줄 중 한글이 들어간 첫 줄
+  for (const l of lines.slice(0, 6)) {
+    const t = l.replace(/[\[\]()*#<>]/g, " ").trim();
+    if (/[가-힣]{2,}/.test(t) && !SKIP.test(t) && !/\d{3,}/.test(t)) { out.store = t.slice(0, 30); break; }
+  }
+  // 합계 (결제금액 > 합계 순으로 우선)
+  let totalIdx = -1, best = 99;
+  lines.forEach((l, i) => {
+    const m = l.match(TOTAL); if (!m) return;
+    const nums = l.match(MONEY); if (!nums) return;
+    const rank = /결\s*제|받을|청구/.test(m[0]) ? 0 : /합\s*계\s*금|판매\s*합|총\s*합/.test(m[0]) ? 1 : 2;
+    const v = toNum(nums[nums.length - 1]);
+    if (v > 0 && rank <= best) { best = rank; out.total = v; if (totalIdx < 0) totalIdx = i; }
+  });
+  // 품목: (표 머리줄 "상품명/단가/금액" 다음부터) 합계 줄 전까지, "이름 … 금액" 모양의 줄
+  const end = totalIdx >= 0 ? totalIdx : lines.length;
+  const head = lines.findIndex((l, i) => i < end && /(상\s*품\s*명|품\s*명|품\s*목)/.test(l) && /(금\s*액|단\s*가|수\s*량)/.test(l));
+  const isNum = t => /^-?\d{1,3}(?:[,.]\d{3})+$|^-?\d+$/.test(t);
+  const prices = l => { const tk = l.trim().split(/\s+/); if (tk.length > 1 && /^\d{1,4}$/.test(tk[0])) tk.shift(); // 맨 앞 상품 번호 빼기
+    return tk.filter(t => isNum(t) && toNum(t) >= 10 && !/^\d{8,}$/.test(t)); };
+  const isDateLine = l => /(20\d{2}|\b\d{2})[.\-\/]\d{1,2}[.\-\/]\d{1,2}|\d{1,2}:\d{2}/.test(l);
+  for (let i = head >= 0 ? head + 1 : 0; i < end; i++) {
+    let l = lines[i];
+    if (SKIP.test(l) || isDateLine(l)) continue;
+    let nums = prices(l);
+    // 이름만 있는 줄 + 다음 줄이 숫자만 → 합치기
+    if (!nums.length && i + 1 < end && /[가-힣A-Za-z]/.test(l) && !/[가-힣A-Za-z]{2,}/.test(lines[i + 1]) && prices(lines[i + 1]).length) { l = l + " " + lines[i + 1]; i++; nums = prices(l); }
+    if (!nums.length) continue;
+    const price = toNum(nums[nums.length - 1]);
+    if (price <= 0 || price > 5000000) continue;
+    const tk = l.trim().split(/\s+/); if (tk.length > 1 && /^\d{1,4}$/.test(tk[0])) tk.shift();
+    const name = tk.filter(t => !isNum(t) && !/^\d{8,}$/.test(t)).join(" ")   // 숫자만 있는 조각(금액·수량·바코드) 빼기
+      .replace(/^[\s*#\-.·]+|[\s*#\-.·]+$/g, "").trim();
+    if (!/[가-힣A-Za-z]/.test(name) || name.length > 40) continue;
+    out.items.push({ name, price });
+    if (out.items.length >= 80) break;
+  }
+  if (!out.total) out.total = out.items.reduce((a, b) => a + b.price, 0);
+  return out;
+}
+
+exports.readReceipt = onDocumentCreated({ document: "receipts/{id}", timeoutSeconds: 60, memory: "512MiB" }, async event => {
+  const r = event.data && event.data.data();
+  if (!r || r.status !== "reading" || !r.imagePath) return;
+  const docRef = event.data.ref;
+  try {
+    const [buf] = await admin.storage().bucket().file(r.imagePath).download();
+    const { access_token } = await admin.credential.applicationDefault().getAccessToken();
+    const res = await fetch("https://vision.googleapis.com/v1/images:annotate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${access_token}` },
+      body: JSON.stringify({ requests: [{ image: { content: buf.toString("base64") },
+        features: [{ type: "DOCUMENT_TEXT_DETECTION" }], imageContext: { languageHints: ["ko", "en"] } }] }),
+    });
+    const j = await res.json();
+    if (!res.ok || (j.responses && j.responses[0] && j.responses[0].error)) throw new Error(JSON.stringify(j.error || j.responses[0].error).slice(0, 300));
+    const ann = (j.responses && j.responses[0] && j.responses[0].textAnnotations) || [];
+    const lines = buildLines(ann.slice(1));
+    const p = parseReceipt(lines);
+    await docRef.update({ status: "read", store: p.store, items: p.items, total: p.total,
+      ...(p.date ? { date: p.date } : {}), rawText: lines.join("\n").slice(0, 6000) });
+  } catch (e) {
+    console.error("영수증 읽기 실패", e);
+    await docRef.update({ status: "failed", error: String(e.message || e).slice(0, 300) }).catch(() => {});
+  }
+});
