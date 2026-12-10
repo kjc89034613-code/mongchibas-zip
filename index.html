@@ -1300,11 +1300,15 @@ function renderCal(){
 }
 const onDay = (e, key) => e.date <= key && key <= (e.endDate || e.date);
 const md = k => `${+k.slice(5,7)}/${+k.slice(8)}`;
-// 달력 아래: 보고 있는 달의 일정을 모두, 날짜가 늦은(최근) 일정이 맨 위로
+// 달력 아래: 보고 있는 달의 일정을 모두, 오늘에서 가까운 일정이 맨 위로
 function renderDay(){
   const mFrom = ymd(new Date(viewY, viewM, 1)), mTo = ymd(new Date(viewY, viewM+1, 0));
   const evs = events.filter(e => e.date <= mTo && (e.endDate || e.date) >= mFrom)
-    .sort((a,b) => b.date.localeCompare(a.date) || (b.start||"").localeCompare(a.start||""));
+    .sort((a,b) => { // 오늘에서 가장 가까운 일정이 맨 위: 진행 중·다가올 일정(빠른 순) → 지난 일정(최근 순)
+      const t = ymd(new Date()), pa = (a.endDate||a.date) < t, pb = (b.endDate||b.date) < t;
+      if (pa !== pb) return pa ? 1 : -1;
+      const c = a.date.localeCompare(b.date) || (a.start||"").localeCompare(b.start||"");
+      return pa ? -c : c; });
   $("dayLabel").textContent = `${viewM+1}월 일정 ${evs.length}개`;
   const dw = k => "일월화수목금토"[new Date(k+"T00:00").getDay()];
   $("dayEvents").innerHTML = evs.length ? evs.map(e => {
@@ -1630,7 +1634,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v47";
+const APP_VER = "v48";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
