@@ -895,7 +895,7 @@ document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   { const on = curPage==="cal"||curPage==="notice"||curPage==="workout"; $("headAdd").style.visibility = on ? "visible" : "hidden"; $("headAdd").style.display = on ? "" : "none"; }
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-"+curPage));
   if (curPage === "chat") closeRoom();
-  else { curRoom = null; $("page-chat").classList.remove("in-room"); $("headBack").style.display = "none"; syncRoomLayout(); }
+  else { curRoom = null; $("page-chat").classList.remove("in-room"); $("headBack").style.display = "grid"; syncRoomLayout(); }
   if (curPage === "notice") markNoticeSeen();
 });
 
@@ -962,7 +962,8 @@ function closeRoom(){
   $("chatTitle").textContent = "채팅"; $("chatBack").style.display = "none";
   $("pageTitle").textContent = "채팅"; $("headBack").style.display = "none"; renderRooms(); syncRoomLayout(); renderRoomActions();
 }
-$("headBack").onclick = closeRoom; $("chatBack").onclick = closeRoom;
+// 일정·운동·공지에서는 ‹ 를 누르면 채팅 목록으로 돌아감 (메뉴를 접었을 때도 이동 가능)
+$("headBack").onclick = () => curPage !== "chat" ? document.querySelector('.rail .tab[data-page="chat"]').click() : closeRoom(); $("chatBack").onclick = closeRoom;
 document.querySelectorAll(".col-head [data-add]").forEach(b => b.onclick = () => $(b.dataset.add).click());
 function renderRooms(){
   if (!me) return;
@@ -1665,7 +1666,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v51";
+const APP_VER = "v52";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
