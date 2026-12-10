@@ -542,6 +542,8 @@
   .ra-n.vote{background:#7c4fe6}
   .ps-new{width:auto!important;border-radius:10px!important;background:#f1ecfe!important;color:#6d3fe0!important;font-weight:700;font-size:13.5px!important;padding:0 12px;margin-left:auto;margin-right:6px}
   .ps-head h2{flex:1}
+  .ev .ev-d{display:block;color:var(--ink,#222);font-weight:700;margin-bottom:2px}
+  .card.ev.hl{box-shadow:0 0 0 2px var(--main) inset}
 </style>
 </head>
 <body>
@@ -1296,23 +1298,28 @@ function renderCal(){
 }
 const onDay = (e, key) => e.date <= key && key <= (e.endDate || e.date);
 const md = k => `${+k.slice(5,7)}/${+k.slice(8)}`;
+// 달력 아래: 보고 있는 달의 일정을 모두, 날짜가 늦은(최근) 일정이 맨 위로
 function renderDay(){
-  const d = new Date(selDay+"T00:00");
-  $("dayLabel").textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`;
-  const evs = events.filter(e => onDay(e, selDay)).sort((a,b)=>(a.start||"99").localeCompare(b.start||"99"));
+  const mFrom = ymd(new Date(viewY, viewM, 1)), mTo = ymd(new Date(viewY, viewM+1, 0));
+  const evs = events.filter(e => e.date <= mTo && (e.endDate || e.date) >= mFrom)
+    .sort((a,b) => b.date.localeCompare(a.date) || (b.start||"").localeCompare(a.start||""));
+  $("dayLabel").textContent = `${viewM+1}월 일정 ${evs.length}개`;
+  const dw = k => "일월화수목금토"[new Date(k+"T00:00").getDay()];
   $("dayEvents").innerHTML = evs.length ? evs.map(e => {
     const who = e.members?.length ? e.members : [e.author];
-    return `<div class="card ev" data-id="${e.id}">
+    return `<div class="card ev ${onDay(e, selDay)?"hl":""}" data-id="${e.id}">
       <div class="bar" style="background:${MEMBERS[who[0]]?.color||"#999"}"></div>
-      <div class="t">${e.start ? e.start + (e.end?"<br>~ "+e.end:"") : "하루 종일"}</div>
+      <div class="t"><b class="ev-d">${md(e.date)} (${dw(e.date)})</b>${e.start ? e.start + (e.end?"<br>~ "+e.end:"") : "하루 종일"}</div>
       <div style="flex:1"><div class="title">${esc(e.title)}</div>
         ${e.endDate && e.endDate !== e.date ? `<div class="ev-range">📆 ${md(e.date)} ~ ${md(e.endDate)}</div>` : ""}
         ${e.memo?`<div class="memo">${esc(e.memo)}</div>`:""}
         <div class="who">${who.map(w=>`<span style="background:${MEMBERS[w]?.color}">${MEMBERS[w]?.role||"?"}</span>`).join("")}</div>
       </div></div>`;
-  }).join("") : `<div class="card muted" style="text-align:center">일정이 없어요</div>`;
+  }).join("") : `<div class="card muted" style="text-align:center">이 달은 일정이 없어요</div>`;
+  const h = $("dayEvents").querySelector(".ev.hl"); if (h && renderDay.jump) { h.scrollIntoView({ block:"nearest", behavior:"smooth" }); }
+  renderDay.jump = false;
 }
-$("cal").onclick = e => { const b=e.target.closest(".d"); if(!b) return; selDay=b.dataset.key;
+$("cal").onclick = e => { const b=e.target.closest(".d"); if(!b) return; selDay=b.dataset.key; renderDay.jump = true;
   const d=new Date(selDay+"T00:00"); if (d.getMonth()!==viewM){ viewY=d.getFullYear(); viewM=d.getMonth(); subscribeMonth(); } else renderCal(); };
 $("prevM").onclick = () => { viewM--; if(viewM<0){viewM=11;viewY--;} subscribeMonth(); renderCal(); };
 $("nextM").onclick = () => { viewM++; if(viewM>11){viewM=0;viewY++;} subscribeMonth(); renderCal(); };
@@ -1612,7 +1619,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v45";
+const APP_VER = "v46";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
