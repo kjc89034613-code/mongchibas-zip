@@ -130,6 +130,18 @@
   .notice h3{margin:4px 0 6px;font-size:17px;font-weight:700}
   .notice p{margin:0;font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:#4a504b}
   .notice .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  .cmt-toggle{background:none;border:none;padding:4px 0;font:inherit;font-size:14px;color:var(--main);font-weight:600;cursor:pointer}
+  .cmts{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+  .cmt{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+  .cmt .avatar{width:30px;height:30px;flex-shrink:0}
+  .cmt .cb{flex:1;min-width:0;background:#f3f4f1;border-radius:12px;padding:7px 11px}
+  .cmt .cw{font-size:12.5px;color:var(--sub);display:flex;gap:6px;align-items:center}
+  .cmt .cw b{color:var(--text);font-weight:700}
+  .cmt .ct{font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .cmt .cdel{margin-left:auto;background:none;border:none;color:#b0b5af;font-size:12.5px;cursor:pointer;padding:0}
+  .cmt-form{display:flex;gap:6px;margin-top:6px}
+  .cmt-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:16px;background:#fff;outline:none}
+  .cmt-form button{border:none;border-radius:999px;padding:0 16px;background:var(--grad);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 
   /* 모달 */
   .modal-bg{position:fixed;inset:0;background:rgba(70,40,65,.28);display:none;align-items:flex-end;justify-content:center;z-index:50}
@@ -735,7 +747,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot,
-  query, orderBy, limit, where, serverTimestamp, setDoc, increment, getDoc }
+  query, orderBy, limit, where, serverTimestamp, setDoc, increment, getDoc, arrayUnion, arrayRemove }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject, listAll, getMetadata }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
@@ -1473,6 +1485,17 @@ onSnapshot(query(collection(db,"notices"), orderBy("createdAt","desc"), limit(50
   renderNotices();
   if ((curPage==="notice" || isWide()) && document.visibilityState==="visible") markNoticeSeen(); else updateBadges();
 }, err => toast("공지 불러오기 실패: " + err.code));
+// 공지 댓글: 공지 문서 안 comments 배열에 {id, author, text, at} 로 저장
+const openCmts = new Set(), cmtDraft = {};
+function cmtHtml(n){
+  const cs = n.comments || [], open = openCmts.has(n.id);
+  return `<button class="cmt-toggle" data-act="cmt">💬 댓글 ${cs.length || ""} ${open ? "▲" : "▼"}</button>
+    ${open ? `<div class="cmts">${cs.map(c => `<div class="cmt">${avatar(c.author)}<div class="cb">
+        <div class="cw"><b>${MEMBERS[c.author]?.role||"?"}</b><span>${new Date(c.at).getMonth()+1}/${new Date(c.at).getDate()} ${hm(new Date(c.at))}</span>
+        ${c.author===me ? `<button class="cdel" data-act="cdel" data-cid="${c.id}">삭제</button>` : ""}</div>
+        <div class="ct">${esc(c.text)}</div></div></div>`).join("")}
+      <form class="cmt-form" data-id="${n.id}"><input placeholder="댓글 달기" value="${esc(cmtDraft[n.id]||"")}" maxlength="500"><button>등록</button></form></div>` : ""}`;
+}
 function renderNotices(){
   renderNoticeBar();
   const list = [...notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0) || b.date-a.date);
@@ -1483,16 +1506,29 @@ function renderNotices(){
       <div class="foot"><span class="muted">${MEMBERS[n.author]?.role||"?"} · ${n.date.getMonth()+1}/${n.date.getDate()} ${hm(n.date)}</span>
         <span>${`<button class="icon-btn" data-act="pin">${n.pinned?"고정해제":"고정"}</button>`}
         ${n.author===me?`<button class="icon-btn" data-act="del">삭제</button>`:""}</span></div>
+      ${cmtHtml(n)}
     </div>`).join("") : `<div class="card muted" style="text-align:center">아직 공지가 없어요</div>`);
 }
 $("noticeList").onclick = async e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
   const id = b.closest(".notice").dataset.id, n = notices.find(x=>x.id===id);
+  if (b.dataset.act==="cmt") { openCmts.has(id) ? openCmts.delete(id) : openCmts.add(id); renderNotices();
+    if (openCmts.has(id)) document.querySelector(`.cmt-form[data-id="${id}"] input`)?.focus(); return; }
+  if (b.dataset.act==="cdel") { const c = (n.comments||[]).find(x=>x.id===b.dataset.cid);
+    if (c && confirm("댓글을 삭제할까요?")) updateDoc(doc(db,"notices",id), { comments: arrayRemove(c) }).catch(()=>toast("삭제 실패")); return; }
   try {
     if (b.dataset.act==="del" && confirm("공지를 삭제할까요?")) await deleteDoc(doc(db,"notices",id));
     if (b.dataset.act==="pin") await updateDoc(doc(db,"notices",id), { pinned: !n.pinned });
   } catch(err){ toast("처리 실패"); }
 };
+$("noticeList").addEventListener("input", e => { const f = e.target.closest(".cmt-form"); if (f) cmtDraft[f.dataset.id] = e.target.value; });
+$("noticeList").addEventListener("submit", async e => {
+  e.preventDefault(); const f = e.target, id = f.dataset.id, inp = f.querySelector("input"), text = inp.value.trim();
+  if (!text || !me) return;
+  try { await updateDoc(doc(db,"notices",id), { comments: arrayUnion({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), author: me, text, at: Date.now() }) });
+    cmtDraft[id] = ""; inp.value = ""; }
+  catch(err){ toast("댓글 저장 실패"); }
+});
 $("addNtBtn").onclick = () => { $("ntTitle").value=""; $("ntBody").value=""; $("ntPin").checked=false; $("ntModal").classList.add("on"); };
 $("ntCancel").onclick = () => $("ntModal").classList.remove("on");
 $("ntSave").onclick = async () => {
