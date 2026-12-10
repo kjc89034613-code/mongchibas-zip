@@ -644,6 +644,10 @@
   .rcpv-ing input{width:20px;height:20px;accent-color:var(--main)}
   .rcpv-cart{margin-top:10px;border:none;background:var(--main-soft);color:var(--main);border-radius:12px;padding:10px 14px;font:inherit;font-size:14.5px;font-weight:700;width:100%}
   .rcpv-steps{font-size:15.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+  /* 쿠팡 바로가기 */
+  .cp-link{display:inline-flex;align-items:center;gap:6px;border:1.6px solid #e3e6e1;background:#fff;border-radius:999px;padding:5px 12px 5px 6px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:700;flex-shrink:0}
+  .cp-link img{width:24px;height:24px;border-radius:6px}
+  .col-head .cp-link{margin-left:auto}
 </style>
 </head>
 <body>
@@ -662,6 +666,7 @@
   <header>
     <div class="head-l"><button class="head-back" id="headBack" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="pageTitle">채팅</h1></div>
     <div class="room-act" id="roomActM"></div>
+    <a class="cp-link" id="headCoupang" style="display:none" href="https://www.coupang.com/" target="_blank" rel="noopener" title="쿠팡 열기"><img src="https://www.coupang.com/favicon.ico" alt="" onerror="this.remove()"><span>쿠팡</span></a>
     <button class="head-btn" id="headAdd" title="추가" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </header>
 
@@ -715,7 +720,7 @@
       <button class="fab" id="addNtBtn">＋ 공지 쓰기</button>
     </section>
     <section class="page" id="page-shop">
-      <div class="col-head"><h2>장보기</h2></div>
+      <div class="col-head"><h2>장보기</h2><a class="cp-link" href="https://www.coupang.com/" target="_blank" rel="noopener" title="쿠팡 열기"><img src="https://www.coupang.com/favicon.ico" alt="" onerror="this.remove()"><span>쿠팡</span></a></div>
       <div class="scroll">
         <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="살 것 적기 (예: 우유 2개)" autocomplete="off"><button>추가</button></form>
         <div id="shopList"></div>
@@ -1071,6 +1076,7 @@ document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   curPage = b.dataset.page;
   document.querySelectorAll(".rail .tab").forEach(x => x.classList.toggle("on", x===b));
   $("pageTitle").textContent = TITLES[curPage];
+  $("headCoupang").style.display = curPage==="shop" ? "" : "none";
   { const on = curPage==="cal"||curPage==="notice"||curPage==="workout"||curPage==="recipe"; $("headAdd").style.visibility = on ? "visible" : "hidden"; $("headAdd").style.display = on ? "" : "none"; }
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-"+curPage));
   if (curPage === "chat") closeRoom();
@@ -2093,7 +2099,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v66";
+const APP_VER = "v67";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
