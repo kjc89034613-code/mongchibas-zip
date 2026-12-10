@@ -648,6 +648,24 @@
   .cp-link{display:inline-flex;align-items:center;gap:6px;border:1.6px solid #e3e6e1;background:#fff;border-radius:999px;padding:5px 12px 5px 6px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:700;flex-shrink:0}
   .cp-link img{width:24px;height:24px;border-radius:6px}
   .col-head .cp-link{margin-left:auto}
+  /* 장보기 표 */
+  .shop-add .q{flex:0 0 74px;text-align:center}
+  .sh-fold{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:var(--main-soft);border-radius:12px;padding:11px 14px;font:inherit;font-size:15.5px;font-weight:800;color:var(--ink);margin-bottom:8px}
+  .sh-fold span{font-size:13.5px;color:var(--main);font-weight:700}
+  .sh-table{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:6px}
+  .sh-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #eceeea}
+  .sh-row:last-child{border-bottom:none}
+  .sh-th{background:#f3f5f2;padding:7px 10px;font-size:13px;font-weight:800;color:var(--sub)}
+  .sh-row .ck{width:24px;height:24px;border-radius:7px;border:2px solid #9db3a5;background:#fff;flex-shrink:0;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800;padding:0}
+  .sh-th .ck{border:none;background:none}
+  .sh-row.done .ck{background:var(--main);border-color:var(--main)}
+  .sh-row .c1{flex:1;min-width:0;font-size:15.5px;font-weight:600;word-break:break-word}
+  .sh-row .c1 small{display:block;font-size:12px;color:var(--sub);font-weight:500}
+  .sh-row .c2{flex:0 0 58px;text-align:center;font-size:14.5px;font-weight:600}
+  .sh-row .c3{flex:0 0 44px;text-align:center;font-size:14px;font-weight:700;color:var(--sub)}
+  .sh-th .c1,.sh-th .c2,.sh-th .c3{font-size:13px;font-weight:800;color:var(--sub)}
+  .sh-row .x{flex:0 0 24px;border:none;background:none;color:#8a918b;font-size:15px;padding:0}
+  .sh-row.done .c1{text-decoration:line-through;color:#8a918b;font-weight:500}
 </style>
 </head>
 <body>
@@ -722,7 +740,7 @@
     <section class="page" id="page-shop">
       <div class="col-head"><h2>장보기</h2><a class="cp-link" href="https://www.coupang.com/" target="_blank" rel="noopener" title="쿠팡 열기"><img src="https://www.coupang.com/favicon.ico" alt="" onerror="this.remove()"><span>쿠팡</span></a></div>
       <div class="scroll">
-        <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="살 것 적기 (예: 우유 2개)" autocomplete="off"><button>추가</button></form>
+        <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="구매 품목" autocomplete="off"><input id="shopQty" class="q" maxlength="10" placeholder="수량" autocomplete="off"><button>추가</button></form>
         <div id="shopList"></div>
         <div class="rc-head">
           <b>🧾 영수증</b>
@@ -1879,28 +1897,35 @@ onSnapshot(query(collection(db,"shopping"), orderBy("createdAt","desc"), limit(3
   shopItems = snap.docs.map(d => { const x = d.data({serverTimestamps:"estimate"}); return { id:d.id, ...x, date: toDate(x.createdAt) }; });
   renderShop();
 }, () => {});
+let shopOpen = true;
 function renderShop(){
   const todo = shopItems.filter(x => !x.done), done = shopItems.filter(x => x.done).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
   const nm = id => MEMBERS[id]?.name.slice(1) || "?";
-  const row = x => `<div class="shop-item ${x.done?"done":""}" data-id="${x.id}">
+  // 표 형태: 구매품목 | 수량 | 요청자 (체크하면 구매 완료로)
+  const row = x => `<div class="sh-row ${x.done?"done":""}" data-id="${x.id}">
       <button class="ck" data-act="ck">${x.done?"✓":""}</button>
-      <div class="st"><b>${esc(x.text)}</b><small>${nm(x.author)} 추가${x.from ? ` · 🍲 ${esc(x.from)}` : ""}${x.done ? ` · ${nm(x.doneBy)} 구매` : ""}</small></div>
+      <span class="c1">${esc(x.text)}${x.from ? `<small>🍲 ${esc(x.from)}</small>` : ""}${x.done ? `<small>${nm(x.doneBy)} 구매</small>` : ""}</span>
+      <span class="c2">${esc(x.qty || "-")}</span>
+      <span class="c3">${nm(x.author)}</span>
       <button class="x" data-act="del" title="지우기">✕</button></div>`;
-  $("shopList").innerHTML = (todo.length ? todo.map(row).join("") : `<div class="card muted" style="text-align:center">살 것이 없어요 🛒</div>`)
-    + (done.length ? `<div class="shop-sec"><span>구매 완료 ${done.length}</span><button data-act="clear">모두 지우기</button></div>` + done.map(row).join("") : "");
+  const headRow = `<div class="sh-row sh-th"><span class="ck"></span><span class="c1">구매품목</span><span class="c2">수량</span><span class="c3">요청자</span><span class="x"></span></div>`;
+  $("shopList").innerHTML = `<button class="sh-fold" data-act="fold">🛒 살 것 ${todo.length}개 <span>${shopOpen ? "▴ 접기" : "▾ 펼치기"}</span></button>`
+    + (shopOpen ? (todo.length ? `<div class="sh-table">${headRow}${todo.map(row).join("")}</div>` : "")
+      + (done.length ? `<div class="shop-sec"><span>구매 완료 ${done.length}</span><button data-act="clear">모두 지우기</button></div><div class="sh-table">${done.map(row).join("")}</div>` : "") : "");
 }
 $("shopAdd").onsubmit = async e => {
-  e.preventDefault(); const text = $("shopInput").value.trim(); if (!text || !me) return;
-  $("shopInput").value = "";
-  try { await addDoc(collection(db,"shopping"), { text, author: me, done: false, createdAt: serverTimestamp() }); }
-  catch(err){ toast("저장 실패"); $("shopInput").value = text; }
+  e.preventDefault(); const text = $("shopInput").value.trim(), qty = $("shopQty").value.trim(); if (!text || !me) return toast("구매 품목을 적어 주세요");
+  $("shopInput").value = ""; $("shopQty").value = ""; $("shopInput").focus();
+  try { await addDoc(collection(db,"shopping"), { text, qty, author: me, done: false, createdAt: serverTimestamp() }); }
+  catch(err){ toast("저장 실패"); $("shopInput").value = text; $("shopQty").value = qty; }
 };
 $("shopList").onclick = async e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
+  if (b.dataset.act === "fold") { shopOpen = !shopOpen; return renderShop(); }
   try {
     if (b.dataset.act === "clear") { if (!confirm("구매 완료한 항목을 모두 지울까요?")) return;
       await Promise.all(shopItems.filter(x => x.done).map(x => deleteDoc(doc(db,"shopping",x.id)))); return; }
-    const id = b.closest(".shop-item").dataset.id, x = shopItems.find(y => y.id === id);
+    const id = b.closest(".sh-row").dataset.id, x = shopItems.find(y => y.id === id);
     if (b.dataset.act === "ck") await updateDoc(doc(db,"shopping",id), x.done ? { done:false, doneBy:"", doneAt:0 } : { done:true, doneBy: me, doneAt: Date.now() });
     if (b.dataset.act === "del") await deleteDoc(doc(db,"shopping",id));
   } catch(err){ toast("처리 실패"); }
@@ -2099,7 +2124,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v67";
+const APP_VER = "v68";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
