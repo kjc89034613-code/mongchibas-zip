@@ -1078,7 +1078,10 @@ $("sheetReply").onclick = () => {
   $("replyBar").classList.add("on"); chatInput.focus();
 };
 $("sheetCopy").onclick = async () => { const m = messages.find(x => x.id === sheetId); $("msgSheet").classList.remove("on");
-  try { await navigator.clipboard.writeText(m.text); toast("복사했어요"); } catch(e){ toast("복사 실패"); } };
+  try { await navigator.clipboard.writeText(m.text); toast("복사했어요"); }
+  catch(e){ // 예전 휴대폰용 예비 방법
+    const t = document.createElement("textarea"); t.value = m.text; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); toast("복사했어요"); } catch(e2){ toast("복사 실패"); } t.remove(); } };
 $("sheetDel").onclick = () => { $("msgSheet").classList.remove("on"); askDeleteMsg(sheetId); };
 function clearReply(){ replyTo = null; $("replyBar").classList.remove("on"); }
 $("replyX").onclick = clearReply;
@@ -1601,7 +1604,7 @@ document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.tar
 subscribeMonth(); renderCal();
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v43";
+const APP_VER = "v44";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
