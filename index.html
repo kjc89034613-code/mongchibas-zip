@@ -670,6 +670,10 @@
   .bubble{font-weight:600}
   .bubble .quote{font-weight:500}
   .bubble .quote b{font-weight:700}
+  /* 지난 일정 흐리게 */
+  .card.ev2.past{opacity:.45;background:#f4f5f3}
+  .card.ev2.past .title{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.35)}
+  .card.ev2.past.hl{opacity:.7}
 </style>
 </head>
 <body>
@@ -1558,7 +1562,8 @@ function renderDay(){
     // 1줄: 날짜 · 시간 · 작성자 / 2줄: 제목 (+ 함께하는 가족) / 메모 / 댓글
     const range = e.endDate && e.endDate !== e.date ? `${md(e.date)}(${dw(e.date)}) ~ ${md(e.endDate)}(${dw(e.endDate)})` : `${md(e.date)} (${dw(e.date)})`;
     const time = e.start ? e.start + (e.end ? "~" + e.end : "") : "하루 종일";
-    return `<div class="card ev ev2 ${onDay(e, selDay)?"hl":""}" data-id="${e.id}" style="--ec:${MEMBERS[who[0]]?.color||"#999"}">
+    const past = (e.endDate || e.date) < ymd(new Date());   // 지난 일정은 흐리게
+    return `<div class="card ev ev2 ${past?"past":""} ${onDay(e, selDay)?"hl":""}" data-id="${e.id}" style="--ec:${MEMBERS[who[0]]?.color||"#999"}">
       <div class="ev-top"><b>${range}</b><span>${time}</span><span class="ev-au">${MEMBERS[e.author]?.name.slice(1)||"?"}</span></div>
       <div class="ev-line"><span class="title">${esc(e.title)}</span>
         <span class="who">${who.length === Object.keys(MEMBERS).length ? `<span class="fam">가족</span>`
@@ -2129,7 +2134,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v71";
+const APP_VER = "v72";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
