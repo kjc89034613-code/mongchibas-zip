@@ -1,9 +1,9 @@
 // 몽치바스 서비스워커 - 화면 파일은 항상 최신 우선(네트워크 먼저), 실패 시 저장본 사용 + 푸시 알림
-const CACHE = "mcb-v72";
+const CACHE = "mcb-v73";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.ico"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
 self.addEventListener("activate", e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "mcb-badge").map(k => caches.delete(k)))).then(() => self.clients.claim())
 ));
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
@@ -25,8 +25,18 @@ firebase.initializeApp({
   messagingSenderId: "794707665187",
   appId: "1:794707665187:web:e947c9db146b41b0922c96"
 });
+// 앱이 닫혀 있을 때 알림이 오면 아이콘 뱃지 숫자를 1씩 올림 (아이폰·PC 등 뱃지 지원 기기)
+async function bumpBadge(){
+  try {
+    const c = await caches.open("mcb-badge"), r = await c.match("n");
+    const n = (r ? +(await r.text()) || 0 : 0) + 1;
+    await c.put("n", new Response(String(n)));
+    if (self.navigator.setAppBadge) await self.navigator.setAppBadge(n);
+  } catch(e){}
+}
 firebase.messaging().onBackgroundMessage(payload => {
   const d = payload.data || {};
+  bumpBadge();
   return self.registration.showNotification(d.title || "몽치바스", {
     body: d.body || "",
     icon: "icon-192.png",

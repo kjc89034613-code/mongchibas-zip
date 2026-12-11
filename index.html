@@ -1506,6 +1506,8 @@ function updateBadges(){
   setBadge($("chatBadge"), c); setBadge($("ntBadge"), n);
   const total = c + n;
   try { if (navigator.setAppBadge) total ? navigator.setAppBadge(total) : navigator.clearAppBadge(); } catch(e){}
+  // 서비스워커(앱 닫혔을 때 뱃지 올리는 쪽)에도 지금 숫자를 알려 줌
+  try { caches.open("mcb-badge").then(c => c.put("n", new Response(String(total)))); } catch(e){}
   document.title = total ? `(${total}) 몽치바스` : "몽치바스";
 }
 function setBadge(el,n){ el.style.display = n ? "block" : "none"; }
@@ -2134,7 +2136,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v72";
+const APP_VER = "v73";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
