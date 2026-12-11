@@ -686,6 +686,14 @@
   .sh-tile.done .tn{text-decoration:line-through}
   .sh-tile .tk{font-style:normal;margin-left:6px;color:var(--main)}
   .sh-help{font-size:12.5px;color:var(--sub);font-weight:500;margin:10px 4px 0}
+  /* 투표 테두리: 입력칸과 같은 기준(진한 초록회색 1.6px) */
+  .poll{border:1.6px solid #9db3a5}
+  .msg.mine .poll{border:1.6px solid #9db3a5}
+  #pollStatusBody .poll{border:1.6px solid #9db3a5}
+  .poll-opt{border:1.6px solid #9db3a5}
+  .poll-opt.sel{border-color:var(--main);border-width:2px}
+  .poll-opt .po-check{border:1.6px solid #9db3a5}
+  .poll-close{border:1.6px solid #9db3a5;background:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -2156,7 +2164,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v74";
+const APP_VER = "v75";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
