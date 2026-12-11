@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
   :root{
-    --chat-bg:#e7eef4;
+    --chat-bg:#ffffff;
     --bg:#f3f4f1; --card:#ffffff; --card-solid:#ffffff;
     --ink:#262a27; --sub:#4a5d6e; --line:#e3e6e1;
     --main:#4f6f5c; --main2:#4f6f5c; --main-soft:#e6ece7;
@@ -694,6 +694,9 @@
   .poll-opt.sel{border-color:var(--main);border-width:2px}
   .poll-opt .po-check{border:1.6px solid #9db3a5}
   .poll-close{border:1.6px solid #9db3a5;background:#fff;font-weight:700}
+  /* 대화창: 배경 흰색, 가족 말풍선은 연한 회청색 */
+  .msg:not(.mine) .bubble{background:#e9eef1}
+  .msg:not(.mine) .poll{background:#f6f8f9}
 </style>
 </head>
 <body>
@@ -2164,7 +2167,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v75";
+const APP_VER = "v76";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
