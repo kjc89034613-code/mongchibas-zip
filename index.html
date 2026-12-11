@@ -666,6 +666,10 @@
   .sh-th .c1,.sh-th .c2,.sh-th .c3{font-size:13px;font-weight:800;color:var(--sub)}
   .sh-row .x{flex:0 0 24px;border:none;background:none;color:#8a918b;font-size:15px;padding:0}
   .sh-row.done .c1{text-decoration:line-through;color:#8a918b;font-weight:500}
+  /* 대화 말풍선 글씨 굵게 */
+  .bubble{font-weight:600}
+  .bubble .quote{font-weight:500}
+  .bubble .quote b{font-weight:700}
 </style>
 </head>
 <body>
@@ -2125,7 +2129,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v70";
+const APP_VER = "v71";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
