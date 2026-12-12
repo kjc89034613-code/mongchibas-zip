@@ -697,6 +697,7 @@
   /* 대화창: 배경 흰색, 가족 말풍선은 연한 회청색 */
   .msg:not(.mine) .bubble{background:#e9eef1}
   .msg:not(.mine) .poll{background:#f6f8f9}
+  .rc-raw{white-space:pre-wrap;font-size:12.5px;background:#f4f6f4;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:240px;overflow:auto;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -941,6 +942,8 @@
     <div class="field"><label>구매 내역 (틀린 건 고치거나 지우세요)</label><div id="rcItems"></div>
       <button class="rc-addrow" id="rcAddRow">＋ 줄 추가</button></div>
     <div class="rc-total">합계 <b id="rcTotal">0원</b></div>
+    <button class="rc-addrow" id="rcRawBtn" type="button" style="display:none">🔍 읽은 글자 보기</button>
+    <pre class="rc-raw" id="rcRaw" style="display:none"></pre>
     <div class="btns">
       <button class="btn-del" id="rcDel">삭제</button>
       <button class="btn-sub" id="rcCancel">닫기</button>
@@ -1994,6 +1997,17 @@ async function removeImage(path, size){
 function showImage(url, info){ $("viewerImg").src = url; $("viewerSave").href = url; $("viewerInfo").textContent = info || ""; $("viewer").classList.add("on"); }
 const won = n => (Math.round(+n || 0)).toLocaleString("ko-KR") + "원";
 
+// 영수증 사진은 글자 인식이 잘 되도록 JPEG(긴 변 2400px)로 바꿔서 올림 (HEIC 등 형식 문제 예방, 용량도 줄어듦)
+async function toJpeg(file){
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.9));
+    return blob ? new File([blob], "receipt.jpg", { type: "image/jpeg" }) : file;
+  } catch(e){ return file; }
+}
 // ===== 영수증: 올리면 서버(구글 글자 인식)가 읽어서 구매 내역을 채워 줌 → 확인·수정 후 저장 =====
 let receipts = [], rcY, rcM, rcSel = ymd(new Date()), rcEditing = null, rcWait = null;
 { const t = new Date(); rcY = t.getFullYear(); rcM = t.getMonth(); }
@@ -2007,18 +2021,27 @@ $("rcUpBtn").onclick = () => $("rcInput").click();
 $("rcInput").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f || !me) return;
   try {
-    const up = await uploadImage(f, "receipts", "영수증 올리는 중");
+    const up = await uploadImage(await toJpeg(f), "receipts", "영수증 올리는 중");
     const r = { author: me, date: ymd(new Date()), store: "", items: [], total: 0, status: "reading",
       imageUrl: up.url, imagePath: up.path, imageSize: up.size, createdAt: serverTimestamp() };
     const d = await addDoc(collection(db,"receipts"), r);
     openRc({ id: d.id, ...r });
     // 30초 안에 못 읽으면 직접 입력하도록 안내
-    rcWait = setTimeout(() => { if (rcEditing?.id === d.id && rcEditing.status === "reading") { rcEditing.status = "manual"; $("rcStatus").textContent = "자동으로 읽지 못했어요. 직접 적어 주세요."; if (!$("rcItems").children.length) addRcRow(); } }, 30000);
+    rcWait = setTimeout(() => { if (rcEditing?.id === d.id && rcEditing.status === "reading") { rcEditing.status = "manual"; $("rcStatus").textContent = "⚠️ 30초가 지나도 서버가 답이 없어요 → 영수증 읽기 서버 기능이 아직 설치(배포)되지 않은 것 같아요. 직접 적어 주세요."; if (!$("rcItems").children.length) addRcRow(); } }, 30000);
   } catch(err){ hideUp(); toast("영수증 올리기 실패: " + (err.code || err.message)); }
 };
 function rcRowHtml(it = {}){ return `<div class="rc-row"><input class="n" placeholder="품목" value="${esc(it.name||"")}"><input class="p" inputmode="numeric" placeholder="금액" value="${it.price ? it.price : ""}"><button type="button" class="rm">✕</button></div>`; }
 function addRcRow(it){ $("rcItems").insertAdjacentHTML("beforeend", rcRowHtml(it)); sumRc(); }
 function sumRc(){ const t = [...$("rcItems").querySelectorAll(".p")].reduce((a,x) => a + (+x.value.replace(/[^\d]/g,"") || 0), 0); $("rcTotal").textContent = won(t); return t; }
+// 서버가 남긴 오류 내용을 쉬운 말로
+function rcReason(err = ""){
+  if (/SERVICE_DISABLED|has not been used|is disabled|accessNotConfigured/i.test(err)) return "구글 'Cloud Vision API'가 꺼져 있어요. 켜야 자동으로 읽을 수 있어요. 직접 적어 주세요.";
+  if (/PERMISSION_DENIED|403/i.test(err)) return "서버에 Vision 사용 권한이 없어요. 직접 적어 주세요. (" + err.slice(0,80) + ")";
+  if (/BILLING/i.test(err)) return "구글 결제(요금제) 설정 문제로 읽지 못했어요. 직접 적어 주세요.";
+  if (/No such object|not found|404/i.test(err)) return "올린 사진 파일을 서버가 찾지 못했어요. 다시 올려 보세요.";
+  if (/Bad image|image data|Invalid image|unsupported/i.test(err)) return "사진 형식을 읽지 못했어요(HEIC 등). 다시 찍어서 올려 보세요.";
+  return "자동으로 읽지 못했어요. 직접 적어 주세요." + (err ? " (" + err.slice(0,80) + ")" : "");
+}
 function openRc(r){
   rcEditing = { ...r }; $("rcImg").src = r.imageUrl || ""; $("rcImg").style.display = r.imageUrl ? "" : "none";
   $("rcDel").style.display = r.author === me ? "" : "none";
@@ -2028,7 +2051,8 @@ function fillRc(r){
   rcEditing = { ...rcEditing, ...r };
   $("rcTitle").textContent = r.status === "reading" ? "영수증 읽는 중…" : "영수증 확인";
   $("rcStatus").textContent = r.status === "reading" ? "⏳ 글자를 읽고 있어요 (몇 초 걸려요)"
-    : r.status === "failed" ? "자동으로 읽지 못했어요. 직접 적어 주세요." : r.status === "read" ? "✅ 다 읽었어요. 틀린 곳만 고쳐서 저장하세요." : "";
+    : r.status === "failed" ? "⚠️ " + rcReason(r.error) : r.status === "read" ? ((r.items||[]).length ? "✅ 다 읽었어요. 틀린 곳만 고쳐서 저장하세요." : "⚠️ 글자는 읽었는데 품목 줄을 못 찾았어요. 아래 '읽은 글자 보기'를 캡처해서 보내 주세요.") : "";
+  $("rcRawBtn").style.display = r.rawText ? "" : "none"; $("rcRaw").style.display = "none"; $("rcRaw").textContent = r.rawText || "";
   $("rcDate").value = r.date || ymd(new Date()); $("rcStore").value = r.store || "";
   $("rcItems").innerHTML = (r.items || []).map(rcRowHtml).join("");
   if (r.status !== "reading" && !(r.items||[]).length) addRcRow();
@@ -2037,6 +2061,7 @@ function fillRc(r){
 $("rcItems").addEventListener("input", sumRc);
 $("rcItems").addEventListener("click", e => { if (e.target.closest(".rm")) { e.target.closest(".rc-row").remove(); sumRc(); } });
 $("rcAddRow").onclick = () => addRcRow();
+$("rcRawBtn").onclick = () => { const v = $("rcRaw").style.display === "none"; $("rcRaw").style.display = v ? "" : "none"; };
 $("rcCancel").onclick = () => { $("rcModal").classList.remove("on"); rcEditing = null; clearTimeout(rcWait); };
 $("rcSave").onclick = async () => {
   if (!rcEditing) return;
@@ -2167,7 +2192,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v76";
+const APP_VER = "v77";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
