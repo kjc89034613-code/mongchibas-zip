@@ -700,6 +700,13 @@
   .rc-raw{white-space:pre-wrap;font-size:12.5px;background:#f4f6f4;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:240px;overflow:auto;margin:6px 0 0}
   .rc-btns{display:flex;gap:6px}
   .rc-up.sub{background:#fff;color:var(--main);border:1.6px solid #9db3a5}
+  .rc-pages{display:flex;gap:8px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;position:relative}
+  .rc-pages img{height:120px;border-radius:8px;border:1px solid var(--line);flex-shrink:0;cursor:pointer}
+  .rc-pages .pn{margin-left:-30px;align-self:flex-start;margin-top:4px;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:700;border-radius:8px;padding:1px 6px;height:fit-content;flex-shrink:0;margin-right:14px}
+  .rc-more{display:flex;align-items:center;gap:8px;width:100%;border:1.6px dashed #9db3a5;background:#fbfcfb;border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;font-weight:700;color:var(--main);margin-bottom:12px}
+  .rc-more small{font-size:12.5px;color:var(--sub);font-weight:500}
+  .rth{position:relative;display:inline-block}
+  .rth i{position:absolute;right:-4px;bottom:-4px;background:var(--main);color:#fff;font-style:normal;font-size:10.5px;font-weight:800;border-radius:6px;padding:0 4px}
 </style>
 </head>
 <body>
@@ -937,7 +944,9 @@
   <div class="modal">
     <h2 id="rcTitle">영수증 확인</h2>
     <div class="rc-status" id="rcStatus"></div>
-    <img class="rc-img" id="rcImg" alt="">
+    <div class="rc-pages" id="rcPages"></div>
+    <button class="rc-more" id="rcMoreBtn" type="button">📷 이어서 찍기 <small>긴 영수증의 다음 부분</small></button>
+    <input type="file" id="rcMoreCam" accept="image/*" capture="environment" hidden>
     <div class="row">
       <div class="field"><label>구매일</label><input type="date" id="rcDate"></div>
       <div class="field"><label>가게</label><input id="rcStore" maxlength="30"></div>
@@ -2028,11 +2037,10 @@ $("rcInput").onchange = async e => {
   try {
     const up = await uploadImage(await toJpeg(f), "receipts", "영수증 올리는 중");
     const r = { author: me, date: ymd(new Date()), store: "", items: [], total: 0, status: "reading",
-      imageUrl: up.url, imagePath: up.path, imageSize: up.size, createdAt: serverTimestamp() };
+      imageUrl: up.url, imagePath: up.path, imageSize: up.size, pages: [up], createdAt: serverTimestamp() };
     const d = await addDoc(collection(db,"receipts"), r);
     openRc({ id: d.id, ...r });
-    // 30초 안에 못 읽으면 직접 입력하도록 안내
-    rcWait = setTimeout(() => { if (rcEditing?.id === d.id && rcEditing.status === "reading") { rcEditing.status = "manual"; $("rcStatus").textContent = "⚠️ 30초가 지나도 서버가 답이 없어요 → 영수증 읽기 서버 기능이 아직 설치(배포)되지 않은 것 같아요. 직접 적어 주세요."; if (!$("rcItems").children.length) addRcRow(); } }, 30000);
+    waitRc(d.id);
   } catch(err){ hideUp(); toast("영수증 올리기 실패: " + (err.code || err.message)); }
 };
 function rcRowHtml(it = {}){ return `<div class="rc-row"><input class="n" placeholder="품목" value="${esc(it.name||"")}"><input class="p" inputmode="numeric" placeholder="금액" value="${it.price ? it.price : ""}"><button type="button" class="rm">✕</button></div>`; }
@@ -2047,13 +2055,38 @@ function rcReason(err = ""){
   if (/Bad image|image data|Invalid image|unsupported/i.test(err)) return "사진 형식을 읽지 못했어요(HEIC 등). 다시 찍어서 올려 보세요.";
   return "자동으로 읽지 못했어요. 직접 적어 주세요." + (err ? " (" + err.slice(0,80) + ")" : "");
 }
+// 30초 안에 서버가 답하지 않으면 직접 입력하도록 안내
+function waitRc(id){
+  clearTimeout(rcWait);
+  rcWait = setTimeout(() => { if (rcEditing?.id === id && rcEditing.status === "reading") { rcEditing.status = "manual"; $("rcStatus").textContent = "⚠️ 30초가 지나도 서버가 답이 없어요 → 영수증 읽기 서버 기능이 아직 설치(배포)되지 않은 것 같아요. 직접 적어 주세요."; if (!$("rcItems").children.length) addRcRow(); } }, 45000);
+}
+const rcPagesOf = r => r.pages && r.pages.length ? r.pages : (r.imageUrl ? [{ url: r.imageUrl, path: r.imagePath, size: r.imageSize }] : []);
+function renderRcPages(r){
+  const ps = rcPagesOf(r);
+  $("rcPages").innerHTML = ps.map((p,i) => `<img src="${esc(p.url)}" data-i="${i}" alt="${i+1}번째 사진"><span class="pn">${i+1}</span>`).join("");
+  $("rcPages").style.display = ps.length ? "" : "none";
+}
 function openRc(r){
-  rcEditing = { ...r }; $("rcImg").src = r.imageUrl || ""; $("rcImg").style.display = r.imageUrl ? "" : "none";
+  rcEditing = { ...r }; renderRcPages(r);
   $("rcDel").style.display = r.author === me ? "" : "none";
   fillRc(r); $("rcModal").classList.add("on");
 }
+$("rcPages").onclick = e => { const im = e.target.closest("img"); if (im) showImage(im.src, `영수증 ${+im.dataset.i + 1}번째 사진`); };
+$("rcMoreBtn").onclick = () => { if (rcEditing?.status === "reading") return toast("앞 사진을 읽는 중이에요. 잠시 뒤에 찍어 주세요"); $("rcMoreCam").click(); };
+$("rcMoreCam").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || !rcEditing) return;
+  const id = rcEditing.id;
+  try {
+    const up = await uploadImage(await toJpeg(f), "receipts", "다음 부분 올리는 중");
+    const pages = [...rcPagesOf(rcEditing), up];
+    await updateDoc(doc(db,"receipts",id), { pages, status: "reading", error: "" });
+    rcEditing.pages = pages; rcEditing.status = "reading"; renderRcPages(rcEditing);
+    $("rcTitle").textContent = "영수증 읽는 중…"; $("rcStatus").textContent = `⏳ 사진 ${pages.length}장을 이어서 다시 읽고 있어요`;
+    waitRc(id);
+  } catch(err){ hideUp(); toast("올리기 실패: " + (err.code || err.message)); }
+};
 function fillRc(r){
-  rcEditing = { ...rcEditing, ...r };
+  rcEditing = { ...rcEditing, ...r }; renderRcPages(rcEditing);
   $("rcTitle").textContent = r.status === "reading" ? "영수증 읽는 중…" : "영수증 확인";
   $("rcStatus").textContent = r.status === "reading" ? "⏳ 글자를 읽고 있어요 (몇 초 걸려요)"
     : r.status === "failed" ? "⚠️ " + rcReason(r.error) : r.status === "read" ? ((r.items||[]).length ? "✅ 다 읽었어요. 틀린 곳만 고쳐서 저장하세요." : "⚠️ 글자는 읽었는데 품목 줄을 못 찾았어요. 아래 '읽은 글자 보기'를 캡처해서 보내 주세요.") : "";
@@ -2080,7 +2113,7 @@ $("rcSave").onclick = async () => {
 $("rcDel").onclick = async () => {
   if (!rcEditing || !confirm("이 영수증을 삭제할까요?")) return;
   const r = rcEditing; $("rcModal").classList.remove("on"); rcEditing = null; clearTimeout(rcWait);
-  try { await deleteDoc(doc(db,"receipts",r.id)); removeImage(r.imagePath, r.imageSize); toast("삭제했어요"); } catch(err){ toast("삭제 실패"); }
+  try { await deleteDoc(doc(db,"receipts",r.id)); rcPagesOf(r).forEach(p => removeImage(p.path, p.size)); toast("삭제했어요"); } catch(err){ toast("삭제 실패"); }
 };
 function renderRcCal(){
   $("rcMonth").textContent = `${rcY}년 ${rcM+1}월`;
@@ -2102,7 +2135,7 @@ function renderRcCal(){
   const tot = list.reduce((a,r) => a + (+r.total||0), 0);
   $("rcDayLabel").textContent = sel ? `${sel.getMonth()+1}월 ${sel.getDate()}일 구매 ${list.length ? "· " + won(tot) : ""}` : `${rcM+1}월 구매 · ${won(tot)}`;
   $("rcDay").innerHTML = list.length ? list.map(r => `<div class="rc-card" data-id="${r.id}">
-      <div class="rh">${r.imageUrl ? `<img src="${esc(r.imageUrl)}" data-act="img" alt="영수증">` : ""}<b>${esc(r.store || "영수증")}</b>
+      <div class="rh">${r.imageUrl ? `<span class="rth"><img src="${esc(r.imageUrl)}" data-act="img" alt="영수증">${rcPagesOf(r).length > 1 ? `<i>${rcPagesOf(r).length}장</i>` : ""}</span>` : ""}<b>${esc(r.store || "영수증")}</b>
         <span>${md(r.date)} · ${MEMBERS[r.author]?.name.slice(1)||"?"}</span><button class="edit" data-act="edit">수정</button></div>
       <ul>${(r.items||[]).map(it => `<li><span>${esc(it.name)}</span><span>${won(it.price)}</span></li>`).join("")}</ul>
       <div class="sum"><span>합계</span><span>${won(r.total)}</span></div></div>`).join("")
@@ -2115,7 +2148,7 @@ $("rcToggle").onclick = () => { const f = $("rcCalCard").classList.toggle("folde
 $("rcDay").onclick = e => {
   const c = e.target.closest(".rc-card"); if (!c) return; const r = receipts.find(x => x.id === c.dataset.id); if (!r) return;
   const b = e.target.closest("[data-act]");
-  if (b?.dataset.act === "img") showImage(r.imageUrl, `영수증 · ${md(r.date)}`);
+  if (b?.dataset.act === "img") openRc(r);
   else if (b?.dataset.act === "edit") openRc(r);
 };
 
@@ -2197,7 +2230,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v78";
+const APP_VER = "v79";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })

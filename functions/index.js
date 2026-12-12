@@ -1,6 +1,6 @@
 // 몽치바스 푸시 알림 자동 발송
 // 새 톡 / 일정 / 공지가 Firestore에 저장되면, 가족 폰으로 알림을 보냅니다.
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const admin = require("firebase-admin");
 
@@ -181,28 +181,66 @@ function parseReceipt(lines) {
   return out;
 }
 
-exports.readReceipt = onDocumentCreated({ document: "receipts/{id}", timeoutSeconds: 60, memory: "512MiB" }, async event => {
-  const r = event.data && event.data.data();
-  if (!r || r.status !== "reading" || !r.imagePath) return;
-  const docRef = event.data.ref;
-  try {
-    const [buf] = await admin.storage().bucket().file(r.imagePath).download();
-    const { access_token } = await admin.credential.applicationDefault().getAccessToken();
-    const res = await fetch("https://vision.googleapis.com/v1/images:annotate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${access_token}` },
-      body: JSON.stringify({ requests: [{ image: { content: buf.toString("base64") },
-        features: [{ type: "DOCUMENT_TEXT_DETECTION" }], imageContext: { languageHints: ["ko", "en"] } }] }),
-    });
-    const j = await res.json();
-    if (!res.ok || (j.responses && j.responses[0] && j.responses[0].error)) throw new Error(JSON.stringify(j.error || j.responses[0].error).slice(0, 300));
-    const ann = (j.responses && j.responses[0] && j.responses[0].textAnnotations) || [];
-    const lines = buildLines(ann.slice(1));
-    const p = parseReceipt(lines);
-    await docRef.update({ status: "read", store: p.store, items: p.items, total: p.total,
-      ...(p.date ? { date: p.date } : {}), rawText: lines.join("\n").slice(0, 6000) });
-  } catch (e) {
-    console.error("영수증 읽기 실패", e);
-    await docRef.update({ status: "failed", error: String(e.message || e).slice(0, 300) }).catch(() => {});
+// 사진 한 장 → 글자 줄 목록
+async function ocrLines(path, token) {
+  const [buf] = await admin.storage().bucket().file(path).download();
+  const res = await fetch("https://vision.googleapis.com/v1/images:annotate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ requests: [{ image: { content: buf.toString("base64") },
+      features: [{ type: "DOCUMENT_TEXT_DETECTION" }], imageContext: { languageHints: ["ko", "en"] } }] }),
+  });
+  const j = await res.json();
+  if (!res.ok || (j.responses && j.responses[0] && j.responses[0].error)) throw new Error(JSON.stringify(j.error || j.responses[0].error).slice(0, 300));
+  const ann = (j.responses && j.responses[0] && j.responses[0].textAnnotations) || [];
+  return buildLines(ann.slice(1));
+}
+// 긴 영수증을 나눠 찍으면 겹치는 부분이 생김 → 앞 사진 끝줄과 다음 사진 첫줄이 같으면 한 번만
+const norm = l => l.replace(/\s+/g, "");
+function stitch(pages) {
+  let out = [];
+  for (const lines of pages) {
+    let ov = 0;
+    for (let k = Math.min(12, out.length, lines.length); k > 0; k--) {
+      const a = out.slice(out.length - k).map(norm), b = lines.slice(0, k).map(norm);
+      if (a.every((x, i) => x === b[i])) { ov = k; break; }
+    }
+    out = out.concat(lines.slice(ov));
   }
+  return out;
+}
+// 영수증 문서의 모든 사진을 읽어서 결과를 저장 (읽는 사이 사진이 더 추가되면 한 번 더)
+async function processReceipt(docRef) {
+  for (let round = 0; round < 3; round++) {
+    const r = (await docRef.get()).data();
+    if (!r || r.status !== "reading") return;
+    const pages = (r.pages && r.pages.length ? r.pages : [{ path: r.imagePath }]).filter(p => p && p.path);
+    if (!pages.length) return;
+    try {
+      const { access_token } = await admin.credential.applicationDefault().getAccessToken();
+      const all = [];
+      for (const p of pages) all.push(await ocrLines(p.path, access_token));
+      const lines = stitch(all), p = parseReceipt(lines);
+      const now = (await docRef.get()).data() || {};
+      const nowCount = (now.pages && now.pages.length) || 1;
+      await docRef.update({ status: nowCount > pages.length ? "reading" : "read", store: p.store || r.store || "", items: p.items, total: p.total,
+        ...(p.date ? { date: p.date } : {}), readPages: pages.length, rawText: lines.join("\n").slice(0, 8000) });
+      if (nowCount <= pages.length) return;
+    } catch (e) {
+      console.error("영수증 읽기 실패", e);
+      await docRef.update({ status: "failed", error: String(e.message || e).slice(0, 300) }).catch(() => {});
+      return;
+    }
+  }
+}
+exports.readReceipt = onDocumentCreated({ document: "receipts/{id}", timeoutSeconds: 120, memory: "512MiB" }, async event => {
+  const r = event.data && event.data.data();
+  if (!r || r.status !== "reading") return;
+  await processReceipt(event.data.ref);
+});
+// 이어서 찍은 사진이 추가되면(status가 다시 "reading"이 되면) 전체를 다시 읽음
+exports.rereadReceipt = onDocumentUpdated({ document: "receipts/{id}", timeoutSeconds: 120, memory: "512MiB" }, async event => {
+  const b = event.data.before.data() || {}, a = event.data.after.data() || {};
+  if (a.status !== "reading" || b.status === "reading") return;
+  await processReceipt(event.data.after.ref);
 });
