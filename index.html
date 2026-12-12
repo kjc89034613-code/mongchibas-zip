@@ -698,6 +698,8 @@
   .msg:not(.mine) .bubble{background:#e9eef1}
   .msg:not(.mine) .poll{background:#f6f8f9}
   .rc-raw{white-space:pre-wrap;font-size:12.5px;background:#f4f6f4;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:240px;overflow:auto;margin:6px 0 0}
+  .rc-btns{display:flex;gap:6px}
+  .rc-up.sub{background:#fff;color:var(--main);border:1.6px solid #9db3a5}
 </style>
 </head>
 <body>
@@ -776,9 +778,10 @@
         <div id="shopList"></div>
         <div class="rc-head">
           <b>🧾 영수증</b>
-          <button class="rc-up" id="rcUpBtn">＋ 영수증 올리기</button>
+          <span class="rc-btns"><button class="rc-up" id="rcCamBtn">📷 찍어서 올리기</button><button class="rc-up sub" id="rcUpBtn">🖼 앨범</button></span>
         </div>
         <input type="file" id="rcInput" accept="image/*" hidden>
+        <input type="file" id="rcCam" accept="image/*" capture="environment" hidden>
         <div class="cal-head rc-cal-head">
           <button id="rcPrev">‹</button><button class="cal-toggle" id="rcToggle"><b id="rcMonth"></b><span id="rcArrow">▾ 달력</span></button><button id="rcNext">›</button>
         </div>
@@ -2018,6 +2021,8 @@ onSnapshot(query(collection(db,"receipts"), orderBy("createdAt","desc"), limit(5
     if (r && rcEditing.status === "reading" && r.status !== "reading") { clearTimeout(rcWait); fillRc(r); } }
 }, () => {});
 $("rcUpBtn").onclick = () => $("rcInput").click();
+$("rcCamBtn").onclick = () => $("rcCam").click();
+$("rcCam").onchange = e => $("rcInput").onchange(e);
 $("rcInput").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f || !me) return;
   try {
@@ -2192,7 +2197,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v77";
+const APP_VER = "v78";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
