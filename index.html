@@ -1769,14 +1769,15 @@ function streakOf(id){
 }
 function renderWorkouts(){
   if (!me) return;
-  const [ws, we] = weekRange();
+  // 이번 달 가족 운동 (1일 ~ 말일)
+  const t0 = new Date(), ws = ymd(new Date(t0.getFullYear(), t0.getMonth(), 1)), we = ymd(new Date(t0.getFullYear(), t0.getMonth()+1, 0));
   const week = workouts.filter(w => w.date >= ws && w.date <= we);
   const rank = Object.keys(MEMBERS).map(id => ({ id, min: week.filter(w => w.author===id).reduce((s,w) => s + (+w.minutes||0), 0),
     days: new Set(week.filter(w => w.author===id).map(w => w.date)).size })).sort((a,b) => b.min - a.min);
   const maxMin = Math.max(1, ...rank.map(r => r.min)), my = streakOf(me);
   const medal = ["🥇","🥈","🥉",""];
   let html = `<div class="wk-week card">
-      <div class="wk-week-head"><b>이번 주 가족 운동</b><span>${+ws.slice(5,7)}/${+ws.slice(8)} ~ ${+we.slice(5,7)}/${+we.slice(8)}</span></div>
+      <div class="wk-week-head"><b>이번 달 가족 운동</b><span>${+ws.slice(5,7)}/${+ws.slice(8)} ~ ${+we.slice(5,7)}/${+we.slice(8)}</span></div>
       ${rank.map((r,i) => `<div class="wk-rank">
         <span class="wk-medal">${r.min ? medal[i] : ""}</span>${avatar(r.id)}
         <div class="wk-bar-wrap"><div class="wk-name">${MEMBERS[r.id].role}<small>${r.days}일</small></div>
@@ -2344,7 +2345,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v92";
+const APP_VER = "v93";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
