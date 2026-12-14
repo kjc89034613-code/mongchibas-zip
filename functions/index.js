@@ -133,6 +133,9 @@ function buildLines(words) {
 const toNum = s => +String(s).replace(/[,.](?=\d{3}\b)/g, "").replace(/[^\d-]/g, "") || 0;
 
 function parseReceipt(lines) {
+  // 바코드(88로 시작 13자리)가 띄어져 읽히거나 뒤 금액에 붙어 읽힌 경우 바로잡기
+  //  "88 01043015608" → "8801043015608",  "88010430156081,000" → "8801043015608 1,000"
+  lines = lines.map(l => l.replace(/\b88\s+(\d{11})\b/g, "88$1").replace(/\b(88\d{11})(\d{1,3}(?:,\d{3})+)\b/g, "$1 $2"));
   const out = { store: "", date: "", items: [], total: 0 };
   // 날짜
   for (const l of lines) {
