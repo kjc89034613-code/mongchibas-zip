@@ -2085,7 +2085,7 @@ $("rcInput").onchange = async e => {
 };
 function rcRowHtml(it = {}, i = 0){
   const unit = it.unit || (it.price && it.qty ? Math.round(it.price / it.qty) : "");
-  return `<div class="rc-row" data-raw="${esc(it.raw||"")}"><input class="no" inputmode="numeric" value="${it.no || i + 1}"><input class="n" placeholder="상품명" value="${esc(it.name||"")}"><input class="u" inputmode="numeric" value="${unit ? (+unit).toLocaleString("ko-KR") : ""}"><input class="qq" inputmode="numeric" value="${it.qty ? it.qty : 1}"><input class="p" inputmode="numeric" placeholder="금액" value="${it.price ? (+it.price).toLocaleString("ko-KR") : ""}"></div>`; }
+  return `<div class="rc-row" data-raw="${esc(it.raw||"")}"><input class="no" inputmode="numeric" value="${it.no || i + 1}"><input class="n" placeholder="상품명" value="${esc(it.name||"")}"><input class="u" inputmode="numeric" value="${unit ? (+unit).toLocaleString("ko-KR") : ""}"><input class="qq" inputmode="decimal" value="${it.qty ? it.qty : 1}"><input class="p" inputmode="numeric" placeholder="금액" value="${it.price ? (+it.price).toLocaleString("ko-KR") : ""}"></div>`; }
 function addRcRow(it){ $("rcItems").insertAdjacentHTML("beforeend", rcRowHtml(it, $("rcItems").children.length)); sumRc(); }
 function sumRc(){ const t = [...$("rcItems").querySelectorAll(".p")].reduce((a,x) => a + (+x.value.replace(/[^\d]/g,"") || 0), 0); $("rcTotal").textContent = won(t); return t; }
 // 서버가 남긴 오류 내용을 쉬운 말로
@@ -2151,8 +2151,8 @@ function fillRc(r){
 $("rcItems").addEventListener("input", e => {
   const row = e.target.closest(".rc-row");
   if (row && (e.target.classList.contains("u") || e.target.classList.contains("qq"))) {   // 단가·수량을 고치면 금액 자동 계산
-    const u = +row.querySelector(".u").value.replace(/[^\d]/g,"") || 0, q = +row.querySelector(".qq").value.replace(/[^\d]/g,"") || 0;
-    if (u && q) row.querySelector(".p").value = (u * q).toLocaleString("ko-KR");
+    const u = +row.querySelector(".u").value.replace(/[^\d]/g,"") || 0, q = parseFloat(row.querySelector(".qq").value.replace(/[^\d.]/g,"")) || 0;
+    if (u && q) row.querySelector(".p").value = Math.round(u * q).toLocaleString("ko-KR");
   }
   sumRc();
 });
@@ -2163,7 +2163,7 @@ $("rcCancel").onclick = () => { $("rcModal").classList.remove("on"); rcEditing =
 $("rcSave").onclick = async () => {
   if (!rcEditing) return;
   const num = (row, c) => +row.querySelector(c).value.replace(/[^\d]/g,"") || 0;
-  const items = [...$("rcItems").querySelectorAll(".rc-row")].map((row, i) => ({ no: num(row, ".no") || i + 1, name: row.querySelector(".n").value.trim(), raw: row.dataset.raw || "", unit: num(row, ".u"), qty: num(row, ".qq") || 1, price: num(row, ".p") }))
+  const items = [...$("rcItems").querySelectorAll(".rc-row")].map((row, i) => ({ no: num(row, ".no") || i + 1, name: row.querySelector(".n").value.trim(), raw: row.dataset.raw || "", unit: num(row, ".u"), qty: parseFloat(row.querySelector(".qq").value.replace(/[^\d.]/g,"")) || 1, price: num(row, ".p") }))
     .filter(x => x.name).sort((a, b) => a.no - b.no);
   // 상품명을 고쳤으면 기억해 두기 → 다음 영수증부터 같은 상품은 고친 이름으로 나옴
   items.filter(x => x.raw && x.raw !== x.name).forEach(x =>
@@ -2201,7 +2201,7 @@ function renderRcCal(){
   $("rcDay").innerHTML = list.length ? list.map(r => `<div class="rc-card" data-id="${r.id}">
       <div class="rh">${r.imageUrl ? `<span class="rth"><img src="${esc(r.imageUrl)}" data-act="img" alt="영수증">${rcPagesOf(r).length > 1 ? `<i>${rcPagesOf(r).length}장</i>` : ""}</span>` : ""}<b>${esc(r.store || "영수증")}</b>
         <span>${md(r.date)} · ${MEMBERS[r.author]?.name.slice(1)||"?"}</span><button class="edit" data-act="edit">수정</button></div>
-      <ul>${(r.items||[]).map(it => `<li><span>${esc(it.name)}${it.qty > 1 ? ` <em class="rq">×${it.qty}</em>` : ""}</span><span>${won(it.price)}</span></li>`).join("")}</ul>
+      <ul>${(r.items||[]).map(it => `<li><span>${esc(it.name)}${it.qty && it.qty !== 1 ? ` <em class="rq">${it.qty < 1 || it.qty % 1 ? it.qty + "kg" : "×" + it.qty}</em>` : ""}</span><span>${won(it.price)}</span></li>`).join("")}</ul>
       <div class="sum"><span>합계</span><span>${won(r.total)}</span></div></div>`).join("")
     : `<div class="card muted" style="text-align:center">${sel ? "이날 올린 영수증이 없어요" : "이 달 영수증이 없어요"}</div>`;
 }
@@ -2294,7 +2294,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v88";
+const APP_VER = "v89";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })

@@ -174,6 +174,11 @@ function parseReceipt(lines) {
       const sx = String(X);
       for (let q = 1; q <= 99; q++) { const qs = String(q); if (sx.length > qs.length && sx.startsWith(qs) && +sx.slice(qs.length) === U * q) return { price: U * q, qty: q, unit: U }; }
       return null; };
+    // 무게로 파는 상품: "단가 0.700 금액" (수량 자리에 소수) → 단가×무게 ≈ 금액이면 그대로
+    if (n >= 3 && /^\d{1,2}\.\d{1,3}$/.test(toks[n - 2])) {
+      const U = v[n - 3], q = parseFloat(toks[n - 2]), A = v[n - 1];
+      if (U >= 100 && q > 0 && Math.abs(U * q - A) <= Math.max(20, A * 0.03)) return { price: A, qty: q, unit: U };
+    }
     if (n >= 3 && isQty(toks[n - 2], v[n - 2]) && v[n - 3] >= 100) {
       const U = v[n - 3], Q = v[n - 2], A = v[n - 1];
       if (A === U * Q || A < U * Q) return { price: A, qty: Q, unit: U };  // 정상 또는 할인된 실제 금액
@@ -206,14 +211,23 @@ function parseReceipt(lines) {
     if (SKIP.test(l) || isDateLine(l)) continue;
     const nm = l.match(NO);
     if (useNo && !nm) continue;                                         // NO 없는 줄은 상품이 아님
-    let toks = numToks(l);
-    // 이름만 있는 줄 + 다음 줄이 숫자만 → 합치기
-    if (!toks.some(t => toNum(t) >= 100) && i + 1 < end && !NO.test(lines[i + 1].trim()) && !/[가-힣A-Za-z]{2,}/.test(lines[i + 1]) && numToks(lines[i + 1]).length) { l = l + " " + lines[i + 1].trim(); i++; toks = numToks(l); }
+    let toks = numToks(l), nameFromAll = false;
+    const plain = x => x && !NO.test(x.trim()) && !SKIP.test(x) && !REAL.test(x) && !DISC.test(x) && !isDateLine(x);
+    const numsOnly = x => plain(x) && !/[가-힣A-Za-z]{2,}/.test(x.replace(/\b\d+(g|kg|ml|l|L|G|KG|ML)\b/g, "")) && numToks(x).some(t => toNum(t) >= 100);
+    // 상품명이 길어서 다음 줄로 넘어간 경우 → 이름 이어 붙이기 (숫자 줄이 나오기 전까지, 최대 2줄)
+    if (useNo) for (let k = 0; k < 2 && i + 1 < end; k++) {
+      const nx = lines[i + 1].trim();
+      if (plain(nx) && /[가-힣A-Za-z]{2,}/.test(nx) && !numToks(nx).some(t => toNum(t) >= 100 && /,/.test(t)) && !numsOnly(nx)) { l = l + " " + nx; i++; } else break;
+    }
+    // 바로 아래가 숫자만 있는 줄(바코드·단가·수량·금액)이면 → 금액은 그 줄에서만 읽고, 위 줄의 숫자(350g 등)는 상품명으로
+    if (i + 1 < end && numsOnly(lines[i + 1].trim())) { const nl = lines[i + 1].trim(); toks = numToks(nl); l = l + " " + nl; i++; nameFromAll = l.length - nl.length - 1; }
     const am = amountOf(toks);
     if (!am || am.price <= 0 || am.price > 5000000) continue;
     const tk = l.split(/\s+/); const no = nm ? +nm[1] : 0; if (nm || (tk.length > 1 && /^\d{1,4}$/.test(tk[0]))) tk.shift();
     // 상품명 = 앞에서부터 숫자만 있는 조각(단가·수량·금액·바코드)이 나오기 전까지 (1L, 30구 같은 건 이름에 포함)
-    const nameTk = []; for (const t of tk) { if (isNum(t) || /^\d{8,}$/.test(t)) break; nameTk.push(t); }
+    const nameTk = [];
+    if (nameFromAll !== false) { const np = l.slice(0, nameFromAll).trim().split(/\s+/); if (nm || /^\d{1,4}$/.test(np[0])) np.shift(); nameTk.push(...np.filter(t => !/^\d{8,}$/.test(t))); }
+    else for (const t of tk) { if (isNum(t) || /^\d{8,}$/.test(t)) break; nameTk.push(t); }
     let name = nameTk.join(" ").replace(/^[\s*#\-.·]+|[\s*#\-.·]+$/g, "").trim();
     let qty = am.qty;
     const tail = name.match(/\s*[,.]\s*(\d{1,2})$/);                 // "목살(국내산),1" → 이름 끝에 붙은 수량 떼기
