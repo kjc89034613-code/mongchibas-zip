@@ -821,6 +821,9 @@
   .vb .vl{display:flex;align-items:center;gap:6px;font-size:16px}
   .vb b{float:none!important;font-size:18px}
   .vb small{min-height:0!important;margin-top:2px}
+  /* 댓글: 이름·시간 줄과 글 사이 띄우기, 글 줄간격 좁게 */
+  .cmt .cw{margin-bottom:5px}
+  .cmt .ct{line-height:1.35!important}
 </style>
 </head>
 <body>
@@ -2437,7 +2440,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v104";
+const APP_VER = "v105";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
