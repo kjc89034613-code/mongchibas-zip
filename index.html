@@ -785,6 +785,12 @@
   #rcCal .d.has-rc .n{font-weight:800}
   #rcCal .rc-amt{font-size:11.5px;font-weight:800;color:#a85d12;line-height:1;letter-spacing:-.3px}
   #rcCal .d.has-rc.sel{background:#f5d3a8}
+  /* 장보기: 제목 + 더 촘촘하게 */
+  .sh-title{font-size:21px;font-weight:800;margin:4px 4px 8px}
+  .sh-fold{padding:6px 12px!important;font-size:14.5px!important;border-radius:10px!important;margin-bottom:4px!important}
+  .sh-tiles{gap:8px 6px!important;padding-top:7px!important}
+  .sh-tile{padding:4px 11px!important;font-size:15px!important;border-radius:9px!important;line-height:1.35}
+  .sh-tile .tq{top:-8px!important;min-width:18px!important;height:18px!important;font-size:11px!important}
 </style>
 </head>
 <body>
@@ -859,6 +865,7 @@
     <section class="page" id="page-shop">
       <div class="col-head"><h2>장보기</h2><a class="cp-link" href="https://www.coupang.com/" target="_blank" rel="noopener" title="쿠팡 열기"><img src="https://www.coupang.com/favicon.ico" alt="" onerror="this.remove()"><span>쿠팡</span></a></div>
       <div class="scroll">
+        <div class="sh-title">구매 LIST</div>
         <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="구매 품목" autocomplete="off"><select id="shopQty" class="q" title="수량"><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option><option value="8">8개</option><option value="9">9개</option><option value="10">10개</option></select><button>추가</button></form>
         <div id="shopList"></div>
         <div class="rc-head">
@@ -2379,7 +2386,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v99";
+const APP_VER = "v100";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
