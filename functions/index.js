@@ -263,7 +263,9 @@ function parseReceipt(lines) {
     if (out.items.length >= 120) break;
   }
   if (useNo) out.items.sort((a, b) => a.no - b.no);
-  if (!out.total) out.total = out.items.reduce((a, b) => a + b.price, 0);
+  // 합계 = 영수증에 찍힌 합계가 아니라, 읽어 온 상품 금액들을 실제로 더한 값
+  out.receiptTotal = out.total;
+  out.total = out.items.reduce((a, b) => a + (b.price || 0), 0);
   return out;
 }
 

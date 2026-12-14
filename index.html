@@ -2243,7 +2243,8 @@ function renderRcCal(){
   const list = receipts.filter(r => r.status !== "reading" && (rcSel ? r.date === rcSel : (r.date >= mFrom && r.date <= mTo)))
     .sort((a,b) => b.date.localeCompare(a.date));
   const sel = rcSel ? new Date(rcSel+"T00:00") : null;
-  const tot = list.reduce((a,r) => a + (+r.total||0), 0);
+  const rcSum = r => (r.items||[]).reduce((a, it) => a + (+it.price||0), 0);   // 합계 = 상품 금액들의 실제 합
+  const tot = list.reduce((a,r) => a + rcSum(r), 0);
   $("rcDayLabel").textContent = sel ? `${sel.getMonth()+1}월 ${sel.getDate()}일${list.length ? " · " + won(tot) : ""}` : `${rcM+1}월 · ${won(tot)}`;
   $("rcDay").innerHTML = list.length ? list.map(r => `<div class="rc-card" data-id="${r.id}">
       <div class="rh">${r.imageUrl ? `<span class="rth"><img src="${esc(r.imageUrl)}" data-act="img" alt="영수증">${rcPagesOf(r).length > 1 ? `<i>${rcPagesOf(r).length}장</i>` : ""}</span>` : ""}
@@ -2252,7 +2253,7 @@ function renderRcCal(){
       <table class="rv"><thead><tr><th>상품명</th><th>단가</th><th>수량</th><th>금액</th></tr></thead><tbody>
       ${(r.items||[]).map(it => { const q = it.qty || 1, u = it.unit || Math.round((it.price||0) / q);
         return `<tr><td class="n">${esc(it.name)}</td><td class="m">${(+u).toLocaleString("ko-KR")}</td><td class="q">${q}</td><td class="m">${(+it.price||0).toLocaleString("ko-KR")}</td></tr>`; }).join("")}
-      </tbody><tfoot><tr><td colspan="3">합계</td><td class="m">${(+r.total||0).toLocaleString("ko-KR")}</td></tr></tfoot></table></div>`).join("")
+      </tbody><tfoot><tr><td colspan="3">합계</td><td class="m">${rcSum(r).toLocaleString("ko-KR")}</td></tr></tfoot></table></div>`).join("")
     : `<div class="card muted" style="text-align:center">${sel ? "이날 올린 영수증이 없어요" : "이 달 영수증이 없어요"}</div>`;
 }
 $("rcQ").oninput = () => renderRcCal();
@@ -2347,7 +2348,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v94";
+const APP_VER = "v95";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
