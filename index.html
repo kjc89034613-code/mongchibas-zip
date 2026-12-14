@@ -814,6 +814,13 @@
   .nt-kind{display:flex!important;align-items:center;gap:6px!important;margin:-4px 0 12px!important}
   .nt-kind button{padding:6px 16px!important;font-size:14.5px!important;border-radius:999px!important;flex:0 0 auto}
   .nt-kind-tip{font-size:12.5px;color:var(--sub);font-weight:500;margin-left:4px}
+  /* 공지·제안 표시 크게, 찬반 버튼 가운데 정렬 */
+  .nt-badge{font-size:14.5px!important;padding:4px 11px!important;border-radius:8px!important;background:var(--main)!important;color:#fff!important;vertical-align:3px!important;margin-right:9px!important}
+  .nt-badge.prop{background:#c27a2c!important}
+  .vb{display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center!important;min-height:58px;padding:8px!important}
+  .vb .vl{display:flex;align-items:center;gap:6px;font-size:16px}
+  .vb b{float:none!important;font-size:18px}
+  .vb small{min-height:0!important;margin-top:2px}
 </style>
 </head>
 <body>
@@ -2013,8 +2020,8 @@ function voteHtml(n){
   return `<div class="vote">
     <div class="vote-bar"><i style="width:${total ? pct : 0}%"></i></div>
     <div class="vote-btns">
-      <button class="vb yes ${v[me]==="yes"?"on":""}" data-act="vote" data-v="yes">👍 찬성 <b>${yes.length}</b><small>${nm(yes)}</small></button>
-      <button class="vb no ${v[me]==="no"?"on":""}" data-act="vote" data-v="no">👎 반대 <b>${no.length}</b><small>${nm(no)}</small></button>
+      <button class="vb yes ${v[me]==="yes"?"on":""}" data-act="vote" data-v="yes"><span class="vl">👍 찬성 <b>${yes.length}</b></span>${yes.length ? `<small>${nm(yes)}</small>` : ""}</button>
+      <button class="vb no ${v[me]==="no"?"on":""}" data-act="vote" data-v="no"><span class="vl">👎 반대 <b>${no.length}</b></span>${no.length ? `<small>${nm(no)}</small>` : ""}</button>
     </div>
     <div class="vote-left">${(() => { const left = Object.keys(MEMBERS).filter(id => !v[id]); return left.length ? `아직 안 한 가족: ${nm(left)}` : "가족 모두 투표했어요 ✅"; })()}</div>
   </div>`;
@@ -2430,7 +2437,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v103";
+const APP_VER = "v104";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
