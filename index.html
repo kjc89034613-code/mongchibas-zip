@@ -980,7 +980,7 @@
       <div class="field"><label>구매일</label><input type="date" id="rcDate"></div>
       <div class="field"><label>마트</label><input id="rcStore" maxlength="30" placeholder="예: 이마트"></div>
     </div>
-    <div class="field"><label>구매 내역 <small style="font-weight:500;color:var(--sub)">칸을 눌러 고치세요 · 상품명을 지우면 그 줄은 빠져요</small></label>
+    <div class="field"><label>구매 내역 <small style="font-weight:500;color:var(--sub)">칸을 눌러 고치세요 · 고친 상품명은 다음부터 기억해요 · 상품명을 지우면 그 줄은 빠져요</small></label>
       <div class="rc-table"><div class="rc-th"><span>NO</span><span>상품명</span><span>단가</span><span>수량</span><span>금액</span></div><div id="rcItems"></div></div>
       <button class="rc-addrow" id="rcAddRow">＋ 줄 추가</button></div>
     <div class="rc-total">합계 <b id="rcTotal">0원</b></div>
@@ -2078,7 +2078,7 @@ $("rcInput").onchange = async e => {
 };
 function rcRowHtml(it = {}, i = 0){
   const unit = it.unit || (it.price && it.qty ? Math.round(it.price / it.qty) : "");
-  return `<div class="rc-row"><input class="no" inputmode="numeric" value="${it.no || i + 1}"><input class="n" placeholder="상품명" value="${esc(it.name||"")}"><input class="u" inputmode="numeric" value="${unit ? (+unit).toLocaleString("ko-KR") : ""}"><input class="qq" inputmode="numeric" value="${it.qty ? it.qty : 1}"><input class="p" inputmode="numeric" placeholder="금액" value="${it.price ? (+it.price).toLocaleString("ko-KR") : ""}"></div>`; }
+  return `<div class="rc-row" data-raw="${esc(it.raw||"")}"><input class="no" inputmode="numeric" value="${it.no || i + 1}"><input class="n" placeholder="상품명" value="${esc(it.name||"")}"><input class="u" inputmode="numeric" value="${unit ? (+unit).toLocaleString("ko-KR") : ""}"><input class="qq" inputmode="numeric" value="${it.qty ? it.qty : 1}"><input class="p" inputmode="numeric" placeholder="금액" value="${it.price ? (+it.price).toLocaleString("ko-KR") : ""}"></div>`; }
 function addRcRow(it){ $("rcItems").insertAdjacentHTML("beforeend", rcRowHtml(it, $("rcItems").children.length)); sumRc(); }
 function sumRc(){ const t = [...$("rcItems").querySelectorAll(".p")].reduce((a,x) => a + (+x.value.replace(/[^\d]/g,"") || 0), 0); $("rcTotal").textContent = won(t); return t; }
 // 서버가 남긴 오류 내용을 쉬운 말로
@@ -2154,8 +2154,11 @@ $("rcCancel").onclick = () => { $("rcModal").classList.remove("on"); rcEditing =
 $("rcSave").onclick = async () => {
   if (!rcEditing) return;
   const num = (row, c) => +row.querySelector(c).value.replace(/[^\d]/g,"") || 0;
-  const items = [...$("rcItems").querySelectorAll(".rc-row")].map((row, i) => ({ no: num(row, ".no") || i + 1, name: row.querySelector(".n").value.trim(), unit: num(row, ".u"), qty: num(row, ".qq") || 1, price: num(row, ".p") }))
+  const items = [...$("rcItems").querySelectorAll(".rc-row")].map((row, i) => ({ no: num(row, ".no") || i + 1, name: row.querySelector(".n").value.trim(), raw: row.dataset.raw || "", unit: num(row, ".u"), qty: num(row, ".qq") || 1, price: num(row, ".p") }))
     .filter(x => x.name).sort((a, b) => a.no - b.no);
+  // 상품명을 고쳤으면 기억해 두기 → 다음 영수증부터 같은 상품은 고친 이름으로 나옴
+  items.filter(x => x.raw && x.raw !== x.name).forEach(x =>
+    setDoc(doc(db,"receiptNames", encodeURIComponent(x.raw.replace(/\s+/g,"")).slice(0,900)), { from: x.raw, to: x.name, by: me, at: Date.now() }).catch(()=>{}));
   const date = $("rcDate").value || ymd(new Date());
   try { await updateDoc(doc(db,"receipts",rcEditing.id), { date, store: $("rcStore").value.trim(), items, total: sumRc(), status: "saved" });
     $("rcModal").classList.remove("on"); rcEditing = null; clearTimeout(rcWait); toast("영수증을 저장했어요");
@@ -2282,7 +2285,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v86";
+const APP_VER = "v87";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })

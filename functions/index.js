@@ -223,7 +223,10 @@ function parseReceipt(lines) {
     if (no && seen.has(no)) continue;                                   // 나눠 찍어 겹친 상품은 한 번만
     if (no) seen.add(no);
     qty = qty || 1;
-    out.items.push({ no: no || out.items.length + 1, name, unit: am.unit || Math.round(am.price / qty), qty, price: am.price });
+    // 원산지·빈 칸 정리: "(국내산)", "/ 국내산", "/ /" 같은 것 빼기
+    name = name.replace(/\(\s*(국내산|국산|수입산|외국산|원산지[^)]*)\s*\)/g, " ").split("/").map(x => x.trim())
+      .filter(x => x && !/^(국내산|국산|수입산|외국산|[A-Z]|원산지.*)$/.test(x)).join(" / ").replace(/\s{2,}/g, " ").trim() || name;
+    out.items.push({ no: no || out.items.length + 1, name, raw: name, unit: am.unit || Math.round(am.price / qty), qty, price: am.price });
     lastLine = i;
     if (out.items.length >= 120) break;
   }
@@ -275,6 +278,9 @@ async function processReceipt(docRef) {
       const minNo = ls => { const ns = ls.map(l => (l.trim().match(/^(\d{1,3})[.)]?\s+(?=[^\s\d])/) || [])[1]).filter(Boolean).map(Number); return ns.length >= 2 ? Math.min(...ns) : 9999; };
       const ordered = all.map((ls, i) => ({ ls, i, k: minNo(ls) })).sort((a, b) => a.k - b.k || a.i - b.i).map(x => x.ls);
       const lines = stitch(ordered), p = parseReceipt(lines);
+      // 가족이 예전에 고친 상품명 기억 → 같은 상품이면 고친 이름으로 (receiptNames: 원래이름 → 고친이름)
+      try { const nm = {}; (await admin.firestore().collection("receiptNames").get()).forEach(d => { const x = d.data(); if (x.from && x.to) nm[x.from.replace(/\s+/g, "")] = x.to; });
+        p.items.forEach(it => { const t = nm[it.raw.replace(/\s+/g, "")]; if (t) it.name = t; }); } catch (e) { console.error("상품명 기억 불러오기 실패", e); }
       const now = (await docRef.get()).data() || {};
       const nowCount = (now.pages && now.pages.length) || 1;
       await docRef.update({ status: nowCount > pages.length ? "reading" : "read", store: p.store || r.store || "", items: p.items, total: p.total,
