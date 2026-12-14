@@ -780,6 +780,11 @@
   .rc-check:empty{display:none}
   .msg-link{color:#1f5fae;text-decoration:underline;word-break:break-all}
   .msg.mine .msg-link{color:#dff0ff}
+  /* 영수증 달력: 점 대신 칸 색칠 + 금액 */
+  #rcCal .d.has-rc{background:#fbe9d3;box-shadow:inset 0 0 0 1.6px #e3b27a}
+  #rcCal .d.has-rc .n{font-weight:800}
+  #rcCal .rc-amt{font-size:11.5px;font-weight:800;color:#a85d12;line-height:1;letter-spacing:-.3px}
+  #rcCal .d.has-rc.sel{background:#f5d3a8}
 </style>
 </head>
 <body>
@@ -2041,8 +2046,7 @@ function renderShop(){
       <span class="tn">${esc(x.text)}</span><i class="tq">${qn(x)}</i>${x.done ? `<i class="tk">✓</i>` : ""}</button>`;
   const legend = `<div class="sh-legend">${Object.entries(MEMBERS).map(([id,m]) => `<span><i style="background:${m.color}"></i>${m.name.slice(1)}</span>`).join("")}</div>`;
   $("shopList").innerHTML = `<button class="sh-fold" data-act="fold">🛒 살 것 ${todo.length}개 <span>${shopOpen ? "▴ 접기" : "▾ 펼치기"}</span></button>`
-    + (shopOpen ? legend + (todo.length ? `<div class="sh-tiles">${todo.map(tile).join("")}</div>` : "")
-      + `<div class="sh-help">톡 누르면 <b>샀어요</b> · 꾹 누르면 <b>삭제</b></div>`
+    + (shopOpen ? (todo.length ? `<div class="sh-tiles">${todo.map(tile).join("")}</div>` : "")
       + (done.length ? `<div class="shop-sec"><span>구매 완료 ${done.length}</span><button data-act="clear">모두 지우기</button></div><div class="sh-tiles">${done.map(tile).join("")}</div>` : "") : "");
 }
 $("shopAdd").onsubmit = async e => {
@@ -2240,13 +2244,15 @@ $("rcDel").onclick = async () => {
 function renderRcCal(){
   $("rcMonth").textContent = `${rcY}년 ${rcM+1}월`;
   const first = new Date(rcY, rcM, 1), start = new Date(first), today = ymd(new Date()); start.setDate(1 - first.getDay());
-  const days = new Set(receipts.filter(r => r.status !== "reading").map(r => r.date));
+  // 영수증 있는 날: 날짜 칸을 연한 주황으로 칠하고, 그날 쓴 금액을 짧게(예: 13.6만) 표시
+  const daySum = {}; receipts.filter(r => r.status !== "reading").forEach(r => { daySum[r.date] = (daySum[r.date]||0) + (r.items||[]).reduce((a, it) => a + (+it.price||0), 0); });
+  const short = v => v >= 10000 ? (Math.round(v / 1000) / 10).toString().replace(/\.0$/, "") + "만" : v >= 1000 ? Math.round(v / 1000) + "천" : v + "원";
   let html = "일월화수목금토".split("").map(d=>`<div class="dow">${d}</div>`).join("");
   for (let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i); const key = ymd(d);
     if (i>=35 && d.getMonth()!==rcM) break;
-    html += `<button class="d ${d.getMonth()!==rcM?"other":""} ${d.getDay()===0?"sun":""} ${d.getDay()===6?"sat":""} ${key===today?"today":""} ${key===rcSel?"sel":""}" data-key="${key}">
-      <span class="n">${d.getDate()}</span><span class="dots">${days.has(key) ? `<i class="dot" style="background:#c27a2c"></i>` : ""}</span></button>`;
+    html += `<button class="d ${key in daySum ? "has-rc" : ""} ${d.getMonth()!==rcM?"other":""} ${d.getDay()===0?"sun":""} ${d.getDay()===6?"sat":""} ${key===today?"today":""} ${key===rcSel?"sel":""}" data-key="${key}">
+      <span class="n">${d.getDate()}</span>${key in daySum ? `<span class="rc-amt">${short(daySum[key])}</span>` : `<span class="dots"></span>`}</button>`;
   }
   $("rcCal").innerHTML = html;
   // 고른 날이 있으면 그날, 아니면 이 달 전체 영수증
@@ -2373,7 +2379,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v97";
+const APP_VER = "v99";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
