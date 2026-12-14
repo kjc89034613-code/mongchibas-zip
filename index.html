@@ -766,6 +766,13 @@
   table.rv-s td.d{text-align:center;font-size:12.5px;color:var(--sub);padding:7px 2px}
   table.rv-s td.n small{display:block;font-size:11.5px;color:var(--sub);font-weight:500}
   table.rv-s tr{cursor:pointer}
+  /* 영수증 확인: 제목 오른쪽 작은 버튼 */
+  .rc-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .rc-top h2{flex:1;min-width:0;margin:0}
+  .rc-topbtns{display:flex;gap:5px;flex-shrink:0}
+  .rc-topbtns .sm{border:1.6px solid #9db3a5;background:#fff;color:var(--ink);border-radius:10px;padding:6px 11px;font:inherit;font-size:14px;font-weight:700}
+  .rc-topbtns .sm.main{background:var(--main);border-color:var(--main);color:#fff}
+  .rc-topbtns .sm.del{color:#b4554a;border-color:#e0bdb7}
 </style>
 </head>
 <body>
@@ -1002,7 +1009,8 @@
 <!-- 공지 모달 -->
 <div class="modal-bg" id="rcModal">
   <div class="modal">
-    <h2 id="rcTitle">영수증 확인</h2>
+    <div class="rc-top"><h2 id="rcTitle">영수증 확인</h2>
+      <div class="rc-topbtns"><button class="sm del" id="rcDel">삭제</button><button class="sm" id="rcCancel">닫기</button><button class="sm main" id="rcSave">저장</button></div></div>
     <div class="rc-status" id="rcStatus"></div>
     <!-- 사진·이어서 찍기·다시 읽기: 평소에는 숨기고 필요할 때 펼침 -->
     <div class="rc-photo-box" id="rcPhotoBox" style="display:none">
@@ -1020,11 +1028,6 @@
     <div class="rc-tools"><button class="rc-addrow" id="rcPhotoToggle" type="button">📷 사진·다시 읽기 ▾</button>
       <button class="rc-addrow" id="rcRawBtn" type="button" style="display:none">🔍 읽은 글자 보기</button></div>
     <pre class="rc-raw" id="rcRaw" style="display:none"></pre>
-    <div class="btns">
-      <button class="btn-del" id="rcDel">삭제</button>
-      <button class="btn-sub" id="rcCancel">닫기</button>
-      <button class="btn-main" id="rcSave">저장</button>
-    </div>
   </div>
 </div>
 
@@ -2341,7 +2344,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v91";
+const APP_VER = "v92";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
