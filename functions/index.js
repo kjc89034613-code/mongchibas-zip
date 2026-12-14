@@ -317,7 +317,7 @@ async function processReceipt(docRef) {
         p.items.forEach(it => { const t = nm[it.raw.replace(/\s+/g, "")]; if (t) it.name = t; }); } catch (e) { console.error("상품명 기억 불러오기 실패", e); }
       const now = (await docRef.get()).data() || {};
       const nowCount = (now.pages && now.pages.length) || 1;
-      await docRef.update({ status: nowCount > pages.length ? "reading" : "read", store: p.store || r.store || "", items: p.items, total: p.total,
+      await docRef.update({ status: nowCount > pages.length ? "reading" : "read", store: p.store || r.store || "", items: p.items, total: p.total, receiptTotal: p.receiptTotal || 0,
         ...(p.date ? { date: p.date } : {}), readPages: pages.length, rawText: lines.join("\n").slice(0, 8000) });
       if (nowCount <= pages.length) return;
     } catch (e) {
