@@ -778,6 +778,8 @@
   .rc-check{font-size:13.5px;text-align:right;margin-top:4px;line-height:1.6}
   .rc-check.warn{color:#b4554a} .rc-check.ok{color:var(--main)}
   .rc-check:empty{display:none}
+  .msg-link{color:#1f5fae;text-decoration:underline;word-break:break-all}
+  .msg.mine .msg-link{color:#dff0ff}
 </style>
 </head>
 <body>
@@ -1414,7 +1416,7 @@ function renderChat(){
           ? `<img class="photo" src="${esc(m.imageUrl)}" data-id="${m.id}" loading="lazy" alt="사진">`
           : m.type==="poll" ? pollCard(m)
           : m.type==="move" ? `<div class="bubble move">${esc(m.text)}</div>`
-          : `<div class="bubble">${m.replyTo ? quoteHtml(m.replyTo) : ""}${esc(m.text)}</div>`}</div>
+          : `<div class="bubble">${m.replyTo ? quoteHtml(m.replyTo) : ""}${linkify(esc(m.text))}</div>`}</div>
       <div class="meta">${readCount(m) ? `<span class="rc">${readCount(m)}</span>` : ""}<div class="time">${hm(d)}</div></div></div>`;
     lastDay = day; lastAuthor = m.author; lastTime = d;
   }
@@ -1424,6 +1426,13 @@ function renderChat(){
 // 메시지 길게 누르기(또는 우클릭) → 답장 / 복사 / (내 것이면) 삭제
 let pressTimer, sheetId = null, replyTo = null, sheetAt = 0;
 const snippet = m => m.type==="image" ? "📷 사진" : m.type==="poll" ? "투표: " + (m.text||"") : (m.text||"");
+// 톡 안의 사이트 주소(https://…, www.…)를 눌러서 열 수 있는 링크로
+function linkify(html){
+  return html.replace(/(https?:\/\/[^\s<]+[^\s<.,!?)\]'"]|www\.[^\s<]+[^\s<.,!?)\]'"])/g, u => {
+    const href = u.startsWith("www.") ? "https://" + u : u;
+    return `<a class="msg-link" href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">${u}</a>`;
+  });
+}
 function quoteHtml(r){ return `<span class="quote" data-qid="${esc(r.id)}"><b>${MEMBERS[r.author]?.role||"?"}에게 답장</b>${esc(r.text)}</span>`; }
 function openSheet(id){
   const m = messages.find(x => x.id === id); if (!m) return;
@@ -2364,7 +2373,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v96";
+const APP_VER = "v97";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
