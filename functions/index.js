@@ -151,6 +151,10 @@ function parseReceipt(lines) {
   // 바코드(88로 시작 13자리)가 띄어져 읽히거나 뒤 금액에 붙어 읽힌 경우 바로잡기
   //  "88 01043015608" → "8801043015608",  "88010430156081,000" → "8801043015608 1,000"
   lines = lines.map(l => l.replace(/\b88\s+(\d{11})\b/g, "88$1").replace(/\b(88\d{11})(\d{1,3}(?:,\d{3})+)\b/g, "$1 $2"));
+  // 상품 번호(NO) 바로잡기: "O08"·"0O8" → "008",  "008돼지" → "008 돼지"
+  lines = lines.map(l => l.trim()
+    .replace(/^([0-9OoD]{3})(?=[\s가-힣\[(])/, m => /\d/.test(m) ? m.replace(/[OoD]/g, "0") : m)
+    .replace(/^(\d{3})(?=[가-힣\[(A-Za-z])/, "$1 "));
   const out = { store: "", date: "", items: [], total: 0 };
   // 날짜
   for (const l of lines) {
@@ -227,8 +231,16 @@ function parseReceipt(lines) {
     if (last && i === lastLine + 1 && DISC.test(l) && !/[총합]/.test(l)) {         // 상품 바로 아래 할인 줄 → 그 상품에서 빼기
       const t = numToks(l).map(toNum).filter(x => x !== 0); if (t.length) { const d = Math.abs(t[t.length - 1]); if (d < last.price) last.price -= d; lastLine = i; continue; } }
     if (SKIP.test(l) || isDateLine(l)) continue;
-    const nm = l.match(NO);
-    if (useNo && !nm) continue;                                         // NO 없는 줄은 상품이 아님
+    let nm = l.match(NO);
+    if (useNo && !nm) {
+      // NO를 못 읽은 상품 살리기: 글자 줄 바로 다음에 "코드 단가 수량 금액" 숫자 줄이 있으면 → 앞 번호 + 1 로 상품 추가
+      const nx = i + 1 < end ? lines[i + 1].trim() : "";
+      if (/[가-힣]{2,}/.test(l) && !numToks(l).some(t => toNum(t) >= 100 && /,/.test(t)) && /^\d{5,13}\s/.test(nx) && numToks(nx).filter(t => toNum(t) >= 100).length >= 2) {
+        const prevNo = out.items.length ? out.items[out.items.length - 1].no : 0;
+        l = String(prevNo + 1).padStart(3, "0") + " " + l.replace(/^[^\s가-힣]{1,3}\s+(?=[가-힣])/, "");
+      } else continue;                                                  // NO 없는 줄은 상품이 아님
+      nm = l.match(NO);
+    }
     let toks = numToks(l), nameFromAll = false;
     const plain = x => x && !NO.test(x.trim()) && !SKIP.test(x) && !REAL.test(x) && !DISC.test(x) && !isDateLine(x);
     const numsOnly = x => plain(x) && !/[가-힣A-Za-z]{2,}/.test(x.replace(/\b\d+(g|kg|ml|l|L|G|KG|ML)\b/g, "")) && numToks(x).some(t => toNum(t) >= 100);
