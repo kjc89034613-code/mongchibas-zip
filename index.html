@@ -773,6 +773,8 @@
   .rc-topbtns .sm{border:1.6px solid #9db3a5;background:#fff;color:var(--ink);border-radius:10px;padding:6px 11px;font:inherit;font-size:14px;font-weight:700}
   .rc-topbtns .sm.main{background:var(--main);border-color:var(--main);color:#fff}
   .rc-topbtns .sm.del{color:#b4554a;border-color:#e0bdb7}
+  .rc-search label{flex-shrink:0;font-size:14.5px;font-weight:800;color:#2f3d34;padding-right:10px;border-right:1.6px solid #c9d6cc}
+  .rc-search input{padding-left:4px}
 </style>
 </head>
 <body>
@@ -859,7 +861,7 @@
           <button id="rcPrev">‹</button><button class="cal-toggle" id="rcToggle"><b id="rcMonth"></b><span id="rcArrow">▾ 달력</span></button><button id="rcNext">›</button>
         </div>
         <div class="card cal-card folded" id="rcCalCard"><div class="cal" id="rcCal"></div></div>
-        <div class="rc-search"><input id="rcQ" placeholder="🔍 산 물건 찾기 (전체 영수증에서)" autocomplete="off"><button id="rcQx" type="button" title="지우기">✕</button></div>
+        <div class="rc-search"><label for="rcQ">물품검색</label><input id="rcQ" placeholder="전체 영수증에서 찾기" autocomplete="off"><button id="rcQx" type="button" title="지우기">✕</button></div>
         <div class="sec-title" id="rcDayLabel" style="display:none"></div>
         <div id="rcDay"></div>
       </div>
@@ -2345,7 +2347,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v93";
+const APP_VER = "v94";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
