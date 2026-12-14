@@ -809,6 +809,8 @@
   .vb.yes.on{background:#e3f0e6;border-color:#5d8f6c}
   .vb.no.on{background:#f9e3df;border-color:#c0645a}
   .vote-left{font-size:12.5px;color:var(--sub);font-weight:500;margin-top:6px}
+  /* 구매 LIST와 구매영수증 사이 구분선 진하게 */
+  .rc-head{border-top:2.5px solid #8fa596!important;padding-top:18px!important;margin-top:28px!important}
 </style>
 </head>
 <body>
@@ -887,7 +889,7 @@
         <form class="shop-add" id="shopAdd"><input id="shopInput" maxlength="40" placeholder="구매 품목" autocomplete="off"><select id="shopQty" class="q" title="수량"><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="7">7개</option><option value="8">8개</option><option value="9">9개</option><option value="10">10개</option></select><button>추가</button></form>
         <div id="shopList"></div>
         <div class="rc-head">
-          <b>영수증</b>
+          <b>구매영수증</b>
           <span class="rc-btns"><button class="rc-up" id="rcCamBtn">사진</button><button class="rc-up sub" id="rcUpBtn">갤러리</button></span>
         </div>
         <input type="file" id="rcInput" accept="image/*" multiple hidden>
@@ -2425,7 +2427,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v101";
+const APP_VER = "v102";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
