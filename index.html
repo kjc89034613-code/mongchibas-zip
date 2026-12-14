@@ -811,6 +811,9 @@
   .vote-left{font-size:12.5px;color:var(--sub);font-weight:500;margin-top:6px}
   /* 구매 LIST와 구매영수증 사이 구분선 진하게 */
   .rc-head{border-top:2.5px solid #8fa596!important;padding-top:18px!important;margin-top:28px!important}
+  .nt-kind{display:flex!important;align-items:center;gap:6px!important;margin:-4px 0 12px!important}
+  .nt-kind button{padding:6px 16px!important;font-size:14.5px!important;border-radius:999px!important;flex:0 0 auto}
+  .nt-kind-tip{font-size:12.5px;color:var(--sub);font-weight:500;margin-left:4px}
 </style>
 </head>
 <body>
@@ -1109,7 +1112,7 @@
 <div class="modal-bg" id="ntModal">
   <div class="modal">
     <h2>공지/제안 쓰기</h2>
-    <div class="nt-kind" id="ntKind"><button type="button" data-k="notice" class="on">📢 공지</button><button type="button" data-k="proposal">🙋 제안 <small>찬반 투표</small></button></div>
+    <div class="nt-kind" id="ntKind"><button type="button" data-k="notice" class="on">공지</button><button type="button" data-k="proposal">제안</button><span class="nt-kind-tip" id="ntKindTip"></span></div>
     <div class="field"><label>제목</label><input id="ntTitle" maxlength="50"></div>
     <div class="field"><label>내용</label><textarea id="ntBody" rows="5" maxlength="1000"></textarea></div>
     <label class="check"><input type="checkbox" id="ntPin"> 맨 위에 고정</label>
@@ -2062,7 +2065,7 @@ $("noticeList").onclick = async e => {
 };
 cmtForms($("noticeList"), "notices");
 let ntKind = "notice";
-const setNtKind = k => { ntKind = k; $("ntKind").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); };
+const setNtKind = k => { ntKind = k; $("ntKind").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); $("ntKindTip").textContent = k === "proposal" ? "가족이 찬성·반대 투표를 할 수 있어요" : ""; };
 $("ntKind").onclick = e => { const b = e.target.closest("button"); if (b) setNtKind(b.dataset.k); };
 $("addNtBtn").onclick = () => { $("ntTitle").value=""; $("ntBody").value=""; $("ntPin").checked=false; setNtKind("notice"); $("ntModal").classList.add("on"); };
 $("ntCancel").onclick = () => $("ntModal").classList.remove("on");
@@ -2427,7 +2430,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v102";
+const APP_VER = "v103";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
