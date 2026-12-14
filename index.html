@@ -756,6 +756,16 @@
   table.rv td.q{text-align:center}
   table.rv tfoot td{font-weight:800;background:#f6f8f6;text-align:center}
   table.rv tfoot td.m{text-align:right}
+  /* 영수증 검색 + 바깥 상자 없이 넓은 표 */
+  .rc-search{display:flex;align-items:center;gap:6px;border:1.6px solid #9db3a5;border-radius:14px;background:#fbfcfb;padding:0 6px 0 12px;margin:12px 0 10px}
+  .rc-search input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:16px;padding:11px 0;outline:none}
+  .rc-search button{border:none;background:none;color:#8a918b;font-size:15px;padding:6px}
+  .rc-card{border:none!important;background:none!important;padding:0!important;margin:0 0 18px!important;border-radius:0!important;box-shadow:none!important}
+  .rc-hitsum{font-size:14px;font-weight:700;color:var(--sub);margin:2px 2px 6px}
+  table.rv-s th:nth-child(1){width:44px} table.rv-s th:nth-child(2){width:auto} table.rv-s th:nth-child(3){width:60px} table.rv-s th:nth-child(4){width:34px} table.rv-s th:nth-child(5){width:62px}
+  table.rv-s td.d{text-align:center;font-size:12.5px;color:var(--sub);padding:7px 2px}
+  table.rv-s td.n small{display:block;font-size:11.5px;color:var(--sub);font-weight:500}
+  table.rv-s tr{cursor:pointer}
 </style>
 </head>
 <body>
@@ -842,7 +852,8 @@
           <button id="rcPrev">‹</button><button class="cal-toggle" id="rcToggle"><b id="rcMonth"></b><span id="rcArrow">▾ 달력</span></button><button id="rcNext">›</button>
         </div>
         <div class="card cal-card folded" id="rcCalCard"><div class="cal" id="rcCal"></div></div>
-        <div class="sec-title" id="rcDayLabel"></div>
+        <div class="rc-search"><input id="rcQ" placeholder="🔍 산 물건 찾기 (전체 영수증에서)" autocomplete="off"><button id="rcQx" type="button" title="지우기">✕</button></div>
+        <div class="sec-title" id="rcDayLabel" style="display:none"></div>
         <div id="rcDay"></div>
       </div>
     </section>
@@ -2209,6 +2220,20 @@ function renderRcCal(){
   $("rcCal").innerHTML = html;
   // 고른 날이 있으면 그날, 아니면 이 달 전체 영수증
   const mFrom = ymd(new Date(rcY, rcM, 1)), mTo = ymd(new Date(rcY, rcM+1, 0));
+  // 검색어가 있으면 날짜와 상관없이 등록된 모든 영수증에서 찾기
+  const q = ($("rcQ").value || "").trim().replace(/\s+/g, "");
+  if (q) {
+    const hits = [];
+    receipts.filter(r => r.status !== "reading").forEach(r => (r.items||[]).forEach(it => { if ((it.name||"").replace(/\s+/g, "").includes(q) || (r.store||"").replace(/\s+/g, "").includes(q)) hits.push({ r, it }); }));
+    hits.sort((a, b) => b.r.date.localeCompare(a.r.date));
+    const sum = hits.reduce((a, h) => a + (+h.it.price||0), 0);
+    $("rcDay").innerHTML = hits.length ? `<div class="rc-hitsum">${hits.length}건 · ${won(sum)}</div>
+      <table class="rv rv-s"><thead><tr><th>날짜</th><th>상품명</th><th>단가</th><th>수량</th><th>금액</th></tr></thead><tbody>
+      ${hits.map(({ r, it }) => { const qn = it.qty || 1, u = it.unit || Math.round((it.price||0) / qn);
+        return `<tr data-id="${r.id}"><td class="d">${md(r.date)}</td><td class="n">${esc(it.name)}<small>${esc(r.store||"")}</small></td><td class="m">${(+u).toLocaleString("ko-KR")}</td><td class="q">${qn}</td><td class="m">${(+it.price||0).toLocaleString("ko-KR")}</td></tr>`; }).join("")}
+      </tbody></table>` : `<div class="card muted" style="text-align:center">"${esc($("rcQ").value.trim())}" 산 기록이 없어요</div>`;
+    return;
+  }
   const list = receipts.filter(r => r.status !== "reading" && (rcSel ? r.date === rcSel : (r.date >= mFrom && r.date <= mTo)))
     .sort((a,b) => b.date.localeCompare(a.date));
   const sel = rcSel ? new Date(rcSel+"T00:00") : null;
@@ -2224,11 +2249,14 @@ function renderRcCal(){
       </tbody><tfoot><tr><td colspan="3">합계</td><td class="m">${(+r.total||0).toLocaleString("ko-KR")}</td></tr></tfoot></table></div>`).join("")
     : `<div class="card muted" style="text-align:center">${sel ? "이날 올린 영수증이 없어요" : "이 달 영수증이 없어요"}</div>`;
 }
+$("rcQ").oninput = () => renderRcCal();
+$("rcQx").onclick = () => { $("rcQ").value = ""; renderRcCal(); };
 $("rcCal").onclick = e => { const b = e.target.closest(".d"); if (!b) return; rcSel = rcSel === b.dataset.key ? null : b.dataset.key; renderRcCal(); };
 $("rcPrev").onclick = () => { rcM--; if (rcM<0){rcM=11;rcY--;} rcSel = null; renderRcCal(); };
 $("rcNext").onclick = () => { rcM++; if (rcM>11){rcM=0;rcY++;} rcSel = null; renderRcCal(); };
 $("rcToggle").onclick = () => { const f = $("rcCalCard").classList.toggle("folded"); $("rcArrow").textContent = f ? "▾ 달력" : "▴ 접기"; };
 $("rcDay").onclick = e => {
+  const tr = e.target.closest("tr[data-id]"); if (tr) { const r = receipts.find(x => x.id === tr.dataset.id); if (r) openRc(r); return; }
   const c = e.target.closest(".rc-card"); if (!c) return; const r = receipts.find(x => x.id === c.dataset.id); if (!r) return;
   const b = e.target.closest("[data-act]");
   if (b?.dataset.act === "img") openRc(r);
@@ -2313,7 +2341,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v90";
+const APP_VER = "v91";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
