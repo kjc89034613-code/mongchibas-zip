@@ -729,6 +729,9 @@
   .rc-table .rc-row input{text-align:center!important;padding:8px 3px;font-size:14px}
   .rc-table .rc-row input:last-child{border-right:none!important}
   .rc-table .rc-row .no{color:var(--sub);font-weight:700}
+  .rc-acts{display:flex;gap:8px;margin-bottom:12px}
+  .rc-acts .rc-more{margin-bottom:0;flex:1}
+  .rc-acts .rc-again{flex:0 0 auto;justify-content:center}
 </style>
 </head>
 <body>
@@ -967,7 +970,8 @@
     <h2 id="rcTitle">영수증 확인</h2>
     <div class="rc-status" id="rcStatus"></div>
     <div class="rc-pages" id="rcPages"></div>
-    <button class="rc-more" id="rcMoreBtn" type="button">📷 이어서 찍기 <small>긴 영수증의 다음 부분</small></button>
+    <div class="rc-acts"><button class="rc-more" id="rcMoreBtn" type="button">📷 이어서 찍기 <small>긴 영수증 다음 부분</small></button>
+      <button class="rc-more rc-again" id="rcAgainBtn" type="button">🔄 다시 읽기</button></div>
     <input type="file" id="rcMoreCam" accept="image/*" capture="environment" hidden>
     <div class="row">
       <div class="field"><label>구매일</label><input type="date" id="rcDate"></div>
@@ -2101,6 +2105,14 @@ function openRc(r){
 }
 $("rcPages").onclick = e => { const im = e.target.closest("img"); if (im) showImage(im.src, `영수증 ${+im.dataset.i + 1}번째 사진`); };
 $("rcMoreBtn").onclick = () => { if (rcEditing?.status === "reading") return toast("앞 사진을 읽는 중이에요. 잠시 뒤에 찍어 주세요"); $("rcMoreCam").click(); };
+// 서버를 고친 뒤 이미 올린 영수증을 다시 읽게 하기
+$("rcAgainBtn").onclick = async () => {
+  if (!rcEditing || rcEditing.status === "reading") return;
+  if (!confirm("사진을 처음부터 다시 읽을까요? 지금 고친 내용은 새로 읽은 내용으로 바뀌어요.")) return;
+  try { await updateDoc(doc(db,"receipts",rcEditing.id), { status: "reading", error: "" });
+    rcEditing.status = "reading"; $("rcTitle").textContent = "영수증 읽는 중…"; $("rcStatus").textContent = "⏳ 다시 읽고 있어요"; waitRc(rcEditing.id); }
+  catch(err){ toast("다시 읽기 실패"); }
+};
 $("rcMoreCam").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f || !rcEditing) return;
   const id = rcEditing.id;
@@ -2267,7 +2279,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v83";
+const APP_VER = "v84";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })

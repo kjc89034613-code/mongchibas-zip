@@ -155,8 +155,11 @@ function parseReceipt(lines) {
     if (v > 0 && rank <= best) { best = rank; out.total = v; if (totalIdx < 0) totalIdx = i; }
   });
   // 품목: (표 머리줄 "상품명/단가/금액" 다음부터) 합계 줄 전까지, "이름 … 금액" 모양의 줄
-  const end = totalIdx >= 0 ? totalIdx : lines.length;
-  const head = lines.findIndex((l, i) => i < end && /(상\s*품\s*명|품\s*명|품\s*목)/.test(l) && /(금\s*액|단\s*가|수\s*량)/.test(l));
+  const NO = /^(\d{1,3})[.)]?\s+(?=[^\s\d])/;
+  // NO 붙은 줄이 많으면(NO 방식 영수증) 사진 순서와 상관없이 전체에서 NO 줄을 찾음 → 합계 줄 아래도 읽음
+  const useNo = lines.filter(l => NO.test(l.trim()) && /[가-힣A-Za-z]/.test(l)).length >= 2;
+  const end = useNo ? lines.length : (totalIdx >= 0 ? totalIdx : lines.length);
+  const head = useNo ? -1 : lines.findIndex((l, i) => i < end && /(상\s*품\s*명|품\s*명|품\s*목)/.test(l) && /(금\s*액|단\s*가|수\s*량)/.test(l));
   const isNum = t => /^-?\d{1,3}(?:[,.]\d{3})+$|^-?\d+$/.test(t);
   const isDateLine = l => /(20\d{2}|\b\d{2})[.\-\/]\d{1,2}[.\-\/]\d{1,2}|\d{1,2}:\d{2}/.test(l);
   // 줄에서 숫자 조각만 (맨 앞 상품번호·바코드 제외)
@@ -192,8 +195,6 @@ function parseReceipt(lines) {
   const REAL = /(실\s*구\s*매|실\s*제\s*구\s*매|실\s*결\s*제|실\s*판\s*매|실\s*금\s*액|할\s*인\s*후|최\s*종\s*금)/;
   const DISC = /(할\s*인|쿠\s*폰|에누리|행사)/;
   // NO(상품 번호)가 붙은 줄이 2줄 이상이면, NO 있는 줄만 상품으로 읽고 NO 순서대로 정리
-  const NO = /^(\d{1,3})[.)]?\s+(?=[^\s\d])/;
-  const useNo = lines.slice(head >= 0 ? head + 1 : 0, end).filter(l => NO.test(l.trim())).length >= 2;
   const seen = new Set();
   let lastLine = -9;
   for (let i = head >= 0 ? head + 1 : 0; i < end; i++) {
@@ -270,7 +271,10 @@ async function processReceipt(docRef) {
       const { access_token } = await admin.credential.applicationDefault().getAccessToken();
       const all = [];
       for (const p of pages) all.push(await ocrLines(p.path, access_token));
-      const lines = stitch(all), p = parseReceipt(lines);
+      // 사진을 고른 순서가 뒤바뀌어도 되도록: 각 사진에서 가장 작은 NO 순서로 정렬 (합계 있는 사진은 뒤로)
+      const minNo = ls => { const ns = ls.map(l => (l.trim().match(/^(\d{1,3})[.)]?\s+(?=[^\s\d])/) || [])[1]).filter(Boolean).map(Number); return ns.length >= 2 ? Math.min(...ns) : 9999; };
+      const ordered = all.map((ls, i) => ({ ls, i, k: minNo(ls) })).sort((a, b) => a.k - b.k || a.i - b.i).map(x => x.ls);
+      const lines = stitch(ordered), p = parseReceipt(lines);
       const now = (await docRef.get()).data() || {};
       const nowCount = (now.pages && now.pages.length) || 1;
       await docRef.update({ status: nowCount > pages.length ? "reading" : "read", store: p.store || r.store || "", items: p.items, total: p.total,
