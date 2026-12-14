@@ -791,6 +791,24 @@
   .sh-tiles{gap:8px 6px!important;padding-top:7px!important}
   .sh-tile{padding:4px 11px!important;font-size:15px!important;border-radius:9px!important;line-height:1.35}
   .sh-tile .tq{top:-8px!important;min-width:18px!important;height:18px!important;font-size:11px!important}
+  /* 공지/제안 */
+  .nt-kind{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .nt-kind button{border:1.6px solid #9db3a5;background:#fff;border-radius:12px;padding:10px;font:inherit;font-size:15px;font-weight:700;color:var(--ink)}
+  .nt-kind button small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+  .nt-kind button.on{background:var(--main);border-color:var(--main);color:#fff}
+  .nt-kind button.on small{color:#e3eee6}
+  .nt-badge{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:7px;background:#e7efe9;color:var(--main);margin-right:7px;vertical-align:2px}
+  .nt-badge.prop{background:#fdebd5;color:#a85d12}
+  .vote{margin-top:10px}
+  .vote-bar{height:8px;border-radius:4px;background:#f0c9c2;overflow:hidden}
+  .vote-bar i{display:block;height:100%;background:#5d8f6c}
+  .vote-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .vb{border:1.6px solid #9db3a5;background:#fff;border-radius:12px;padding:8px 10px;font:inherit;font-size:15px;font-weight:700;text-align:left;color:var(--ink)}
+  .vb b{float:right;font-size:16px}
+  .vb small{display:block;font-size:12px;font-weight:500;color:var(--sub);min-height:15px}
+  .vb.yes.on{background:#e3f0e6;border-color:#5d8f6c}
+  .vb.no.on{background:#f9e3df;border-color:#c0645a}
+  .vote-left{font-size:12.5px;color:var(--sub);font-weight:500;margin-top:6px}
 </style>
 </head>
 <body>
@@ -858,9 +876,9 @@
 
     <!-- 공지 -->
     <section class="page" id="page-notice">
-      <div class="col-head"><h2>공지사항</h2><button class="head-btn" data-add="addNtBtn" title="공지 쓰기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <div class="col-head"><h2>공지/제안</h2><button class="head-btn" data-add="addNtBtn" title="공지/제안 쓰기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="scroll" id="noticeList"></div>
-      <button class="fab" id="addNtBtn">＋ 공지 쓰기</button>
+      <button class="fab" id="addNtBtn">＋ 공지/제안 쓰기</button>
     </section>
     <section class="page" id="page-shop">
       <div class="col-head"><h2>장보기</h2><a class="cp-link" href="https://www.coupang.com/" target="_blank" rel="noopener" title="쿠팡 열기"><img src="https://www.coupang.com/favicon.ico" alt="" onerror="this.remove()"><span>쿠팡</span></a></div>
@@ -1088,7 +1106,8 @@
 
 <div class="modal-bg" id="ntModal">
   <div class="modal">
-    <h2>공지 쓰기</h2>
+    <h2>공지/제안 쓰기</h2>
+    <div class="nt-kind" id="ntKind"><button type="button" data-k="notice" class="on">📢 공지</button><button type="button" data-k="proposal">🙋 제안 <small>찬반 투표</small></button></div>
     <div class="field"><label>제목</label><input id="ntTitle" maxlength="50"></div>
     <div class="field"><label>내용</label><textarea id="ntBody" rows="5" maxlength="1000"></textarea></div>
     <label class="check"><input type="checkbox" id="ntPin"> 맨 위에 고정</label>
@@ -1113,7 +1132,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot,
-  query, orderBy, limit, where, serverTimestamp, setDoc, increment, getDoc, arrayUnion, arrayRemove }
+  query, orderBy, limit, where, serverTimestamp, setDoc, increment, getDoc, arrayUnion, arrayRemove, deleteField }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject, listAll, getMetadata }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
@@ -1222,7 +1241,7 @@ if (!me || !MEMBERS[me]) $("whoScreen").classList.add("on"); else renderMe();
 
 // ===== 탭 =====
 let curPage = "chat";
-const TITLES = { chat: "채팅", cal: "일정", workout: "운동", notice: "공지사항", shop: "장보기", recipe: "레시피" };
+const TITLES = { chat: "채팅", cal: "일정", workout: "운동", notice: "공지/제안", shop: "장보기", recipe: "레시피" };
 $("headAdd").onclick = () => { if (curPage==="recipe") return $("addRcpBtn").click(); if (curPage==="cal") $("addEvBtn").click(); else if (curPage==="notice") $("addNtBtn").click(); else if (curPage==="workout") $("addWkBtn").click(); };
 document.querySelectorAll(".rail .tab").forEach(b => b.onclick = () => {
   curPage = b.dataset.page;
@@ -1376,7 +1395,7 @@ function renderRoomActions(){
     const sn = +(store.get("mcb_seen_nt")||0);
     const unread = notices.filter(n => n.author !== me && +n.date > sn).length;
     const openPolls = roomMsgs("family").filter(m => m.type === "poll" && !m.closed).length;
-    html = `<button class="ra-btn ra-notice" title="공지사항"><svg class="mega" viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg>${unread ? `<i class="ra-n new">${unread}</i>` : notices.length ? `<i class="ra-n">${notices.length}</i>` : ""}</button>
+    html = `<button class="ra-btn ra-notice" title="공지/제안"><svg class="mega" viewBox="0 0 24 24"><path d="M2.8 9.6A1.6 1.6 0 0 1 4.4 8H8l8.6-4.4a1 1 0 0 1 1.4.9v15a1 1 0 0 1-1.4.9L8 16H4.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M8.6 16.9h3.1l1 3.6a1 1 0 0 1-1 1.3h-1.4a1 1 0 0 1-1-.8z"/><rect x="19.6" y="9.6" width="1.9" height="4.8" rx=".95"/></svg>${unread ? `<i class="ra-n new">${unread}</i>` : notices.length ? `<i class="ra-n">${notices.length}</i>` : ""}</button>
       <button class="ra-btn ra-poll" title="투표">${BALLOT}${openPolls ? `<i class="ra-n vote">${openPolls}</i>` : ""}</button>`;
   }
   ["roomActM","roomActW"].forEach(id => { const el = $(id); if (el) el.innerHTML = html; });
@@ -1981,18 +2000,33 @@ function cmtHtml(n){
         <div class="ct">${esc(c.text)}</div></div></div>`).join("")}
       <form class="cmt-form" data-id="${n.id}"><input placeholder="댓글 달기" value="${esc(cmtDraft[n.id]||"")}" maxlength="500"><button>등록</button></form></div>` : ""}`;
 }
+// 제안: 찬성/반대 투표 (누르면 투표, 같은 걸 다시 누르면 취소, 누가 눌렀는지 이름 표시)
+function voteHtml(n){
+  const v = n.votes || {}, yes = Object.keys(v).filter(k => v[k] === "yes"), no = Object.keys(v).filter(k => v[k] === "no");
+  const nm = ids => ids.map(id => MEMBERS[id]?.name.slice(1) || "?").join(" · ");
+  const total = yes.length + no.length, pct = total ? Math.round(yes.length / total * 100) : 50;
+  return `<div class="vote">
+    <div class="vote-bar"><i style="width:${total ? pct : 0}%"></i></div>
+    <div class="vote-btns">
+      <button class="vb yes ${v[me]==="yes"?"on":""}" data-act="vote" data-v="yes">👍 찬성 <b>${yes.length}</b><small>${nm(yes)}</small></button>
+      <button class="vb no ${v[me]==="no"?"on":""}" data-act="vote" data-v="no">👎 반대 <b>${no.length}</b><small>${nm(no)}</small></button>
+    </div>
+    <div class="vote-left">${(() => { const left = Object.keys(MEMBERS).filter(id => !v[id]); return left.length ? `아직 안 한 가족: ${nm(left)}` : "가족 모두 투표했어요 ✅"; })()}</div>
+  </div>`;
+}
 function renderNotices(){
   renderNoticeBar();
   const list = [...notices].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0) || b.date-a.date);
   $("noticeList").innerHTML = (list.length ? list.map(n => `
     <div class="card notice ${n.pinned?"pinned":""}" data-id="${n.id}">
-      ${n.pinned?`<div class="pin">고정 공지</div>`:""}
-      <h3>${esc(n.title)}</h3><p>${esc(n.body)}</p>
+      ${n.pinned?`<div class="pin">고정</div>`:""}
+      <h3><span class="nt-badge ${n.kind==="proposal"?"prop":""}">${n.kind==="proposal"?"제안":"공지"}</span>${esc(n.title)}</h3><p>${esc(n.body)}</p>
+      ${n.kind==="proposal" ? voteHtml(n) : ""}
       <div class="foot"><span class="muted">${MEMBERS[n.author]?.role||"?"} · ${n.date.getMonth()+1}/${n.date.getDate()} ${hm(n.date)}</span>
         <span>${`<button class="icon-btn" data-act="pin">${n.pinned?"고정해제":"고정"}</button>`}
         ${n.author===me?`<button class="icon-btn" data-act="del">삭제</button>`:""}</span></div>
       ${cmtHtml(n)}
-    </div>`).join("") : `<div class="card muted" style="text-align:center">아직 공지가 없어요</div>`);
+    </div>`).join("") : `<div class="card muted" style="text-align:center">아직 공지나 제안이 없어요</div>`);
 }
 // 댓글 공통 처리 (공지·일정): 펼치기/접기, 내 댓글 삭제, 쓰던 글 기억, 등록
 function cmtClick(b, col, item, rerender){
@@ -2018,18 +2052,23 @@ $("noticeList").onclick = async e => {
   const id = b.closest(".notice").dataset.id, n = notices.find(x=>x.id===id);
   if (cmtClick(b, "notices", n, renderNotices)) return;
   try {
-    if (b.dataset.act==="del" && confirm("공지를 삭제할까요?")) await deleteDoc(doc(db,"notices",id));
+    if (b.dataset.act==="vote") { const cur = (n.votes||{})[me];
+      await updateDoc(doc(db,"notices",id), { [`votes.${me}`]: cur === b.dataset.v ? deleteField() : b.dataset.v }); return; }
+    if (b.dataset.act==="del" && confirm(n.kind==="proposal" ? "제안을 삭제할까요?" : "공지를 삭제할까요?")) await deleteDoc(doc(db,"notices",id));
     if (b.dataset.act==="pin") await updateDoc(doc(db,"notices",id), { pinned: !n.pinned });
   } catch(err){ toast("처리 실패"); }
 };
 cmtForms($("noticeList"), "notices");
-$("addNtBtn").onclick = () => { $("ntTitle").value=""; $("ntBody").value=""; $("ntPin").checked=false; $("ntModal").classList.add("on"); };
+let ntKind = "notice";
+const setNtKind = k => { ntKind = k; $("ntKind").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); };
+$("ntKind").onclick = e => { const b = e.target.closest("button"); if (b) setNtKind(b.dataset.k); };
+$("addNtBtn").onclick = () => { $("ntTitle").value=""; $("ntBody").value=""; $("ntPin").checked=false; setNtKind("notice"); $("ntModal").classList.add("on"); };
 $("ntCancel").onclick = () => $("ntModal").classList.remove("on");
 $("ntSave").onclick = async () => {
   const title=$("ntTitle").value.trim(), body=$("ntBody").value.trim();
   if (!title) return toast("제목을 입력해 주세요");
-  try { await addDoc(collection(db,"notices"), { title, body, pinned:$("ntPin").checked, author: me, createdAt: serverTimestamp() });
-    $("ntModal").classList.remove("on"); toast("공지를 올렸어요"); }
+  try { await addDoc(collection(db,"notices"), { title, body, kind: ntKind, ...(ntKind === "proposal" ? { votes: {} } : {}), pinned:$("ntPin").checked, author: me, createdAt: serverTimestamp() });
+    $("ntModal").classList.remove("on"); toast(ntKind === "proposal" ? "제안을 올렸어요" : "공지를 올렸어요"); }
   catch(e){ toast("저장 실패: " + e.code); }
 };
 document.querySelectorAll(".modal-bg").forEach(m => m.onclick = e => { if (e.target===m) m.classList.remove("on"); });
@@ -2386,7 +2425,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v100";
+const APP_VER = "v101";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
