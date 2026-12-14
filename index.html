@@ -707,6 +707,8 @@
   .rc-more small{font-size:12.5px;color:var(--sub);font-weight:500}
   .rth{position:relative;display:inline-block}
   .rth i{position:absolute;right:-4px;bottom:-4px;background:var(--main);color:#fff;font-style:normal;font-size:10.5px;font-weight:800;border-radius:6px;padding:0 4px}
+  .rc-row .qq{width:48px;text-align:center}
+  .rc-card .rq{font-style:normal;color:var(--sub);font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
@@ -951,7 +953,7 @@
       <div class="field"><label>구매일</label><input type="date" id="rcDate"></div>
       <div class="field"><label>가게</label><input id="rcStore" maxlength="30"></div>
     </div>
-    <div class="field"><label>구매 내역 (틀린 건 고치거나 지우세요)</label><div id="rcItems"></div>
+    <div class="field"><label>구매 내역 (품목 · 수량 · 실제 금액, 틀린 건 고치거나 지우세요)</label><div id="rcItems"></div>
       <button class="rc-addrow" id="rcAddRow">＋ 줄 추가</button></div>
     <div class="rc-total">합계 <b id="rcTotal">0원</b></div>
     <button class="rc-addrow" id="rcRawBtn" type="button" style="display:none">🔍 읽은 글자 보기</button>
@@ -2043,7 +2045,7 @@ $("rcInput").onchange = async e => {
     waitRc(d.id);
   } catch(err){ hideUp(); toast("영수증 올리기 실패: " + (err.code || err.message)); }
 };
-function rcRowHtml(it = {}){ return `<div class="rc-row"><input class="n" placeholder="품목" value="${esc(it.name||"")}"><input class="p" inputmode="numeric" placeholder="금액" value="${it.price ? it.price : ""}"><button type="button" class="rm">✕</button></div>`; }
+function rcRowHtml(it = {}){ return `<div class="rc-row"><input class="n" placeholder="품목" value="${esc(it.name||"")}"><input class="qq" inputmode="numeric" placeholder="수량" value="${it.qty ? it.qty : ""}"><input class="p" inputmode="numeric" placeholder="실제 금액" value="${it.price ? it.price : ""}"><button type="button" class="rm">✕</button></div>`; }
 function addRcRow(it){ $("rcItems").insertAdjacentHTML("beforeend", rcRowHtml(it)); sumRc(); }
 function sumRc(){ const t = [...$("rcItems").querySelectorAll(".p")].reduce((a,x) => a + (+x.value.replace(/[^\d]/g,"") || 0), 0); $("rcTotal").textContent = won(t); return t; }
 // 서버가 남긴 오류 내용을 쉬운 말로
@@ -2103,7 +2105,7 @@ $("rcRawBtn").onclick = () => { const v = $("rcRaw").style.display === "none"; $
 $("rcCancel").onclick = () => { $("rcModal").classList.remove("on"); rcEditing = null; clearTimeout(rcWait); };
 $("rcSave").onclick = async () => {
   if (!rcEditing) return;
-  const items = [...$("rcItems").querySelectorAll(".rc-row")].map(row => ({ name: row.querySelector(".n").value.trim(), price: +row.querySelector(".p").value.replace(/[^\d]/g,"") || 0 })).filter(x => x.name);
+  const items = [...$("rcItems").querySelectorAll(".rc-row")].map(row => ({ name: row.querySelector(".n").value.trim(), qty: +row.querySelector(".qq").value.replace(/[^\d]/g,"") || 0, price: +row.querySelector(".p").value.replace(/[^\d]/g,"") || 0 })).filter(x => x.name);
   const date = $("rcDate").value || ymd(new Date());
   try { await updateDoc(doc(db,"receipts",rcEditing.id), { date, store: $("rcStore").value.trim(), items, total: sumRc(), status: "saved" });
     $("rcModal").classList.remove("on"); rcEditing = null; clearTimeout(rcWait); toast("영수증을 저장했어요");
@@ -2137,7 +2139,7 @@ function renderRcCal(){
   $("rcDay").innerHTML = list.length ? list.map(r => `<div class="rc-card" data-id="${r.id}">
       <div class="rh">${r.imageUrl ? `<span class="rth"><img src="${esc(r.imageUrl)}" data-act="img" alt="영수증">${rcPagesOf(r).length > 1 ? `<i>${rcPagesOf(r).length}장</i>` : ""}</span>` : ""}<b>${esc(r.store || "영수증")}</b>
         <span>${md(r.date)} · ${MEMBERS[r.author]?.name.slice(1)||"?"}</span><button class="edit" data-act="edit">수정</button></div>
-      <ul>${(r.items||[]).map(it => `<li><span>${esc(it.name)}</span><span>${won(it.price)}</span></li>`).join("")}</ul>
+      <ul>${(r.items||[]).map(it => `<li><span>${esc(it.name)}${it.qty > 1 ? ` <em class="rq">×${it.qty}</em>` : ""}</span><span>${won(it.price)}</span></li>`).join("")}</ul>
       <div class="sum"><span>합계</span><span>${won(r.total)}</span></div></div>`).join("")
     : `<div class="card muted" style="text-align:center">${sel ? "이날 올린 영수증이 없어요" : "이 달 영수증이 없어요"}</div>`;
 }
@@ -2230,7 +2232,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v79";
+const APP_VER = "v80";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })

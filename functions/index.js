@@ -158,23 +158,58 @@ function parseReceipt(lines) {
   const end = totalIdx >= 0 ? totalIdx : lines.length;
   const head = lines.findIndex((l, i) => i < end && /(상\s*품\s*명|품\s*명|품\s*목)/.test(l) && /(금\s*액|단\s*가|수\s*량)/.test(l));
   const isNum = t => /^-?\d{1,3}(?:[,.]\d{3})+$|^-?\d+$/.test(t);
-  const prices = l => { const tk = l.trim().split(/\s+/); if (tk.length > 1 && /^\d{1,4}$/.test(tk[0])) tk.shift(); // 맨 앞 상품 번호 빼기
-    return tk.filter(t => isNum(t) && toNum(t) >= 10 && !/^\d{8,}$/.test(t)); };
   const isDateLine = l => /(20\d{2}|\b\d{2})[.\-\/]\d{1,2}[.\-\/]\d{1,2}|\d{1,2}:\d{2}/.test(l);
+  // 줄에서 숫자 조각만 (맨 앞 상품번호·바코드 제외)
+  const numToks = l => { const tk = l.trim().split(/\s+/); if (tk.length > 1 && /^\d{1,4}$/.test(tk[0]) && /[가-힣A-Za-z]/.test(l)) tk.shift();
+    return tk.filter(t => isNum(t) && !/^\d{8,}$/.test(t)); };
+  // 금액 정하기: "단가 수량 금액" 이면 금액, 수량과 금액이 붙어서 읽힌 경우(예: 1 + 2,980 → 12,980)는 떼어 냄
+  const isQty = (t, v) => !/[,.]/.test(t) && v >= 1 && v <= 99;
+  function amountOf(toks) {
+    const v = toks.map(toNum), n = v.length;
+    if (!n) return null;
+    const unmerge = (U, X) => { // X가 "수량+금액"이 붙은 숫자인지 확인
+      const sx = String(X);
+      for (let q = 1; q <= 99; q++) { const qs = String(q); if (sx.length > qs.length && sx.startsWith(qs) && +sx.slice(qs.length) === U * q) return { price: U * q, qty: q }; }
+      return null; };
+    if (n >= 3 && isQty(toks[n - 2], v[n - 2]) && v[n - 3] >= 10) {
+      const U = v[n - 3], Q = v[n - 2], A = v[n - 1];
+      if (A === U * Q || A < U * Q) return { price: A, qty: Q };          // 정상 또는 할인된 실제 금액
+      const m = unmerge(U * Q, A) || unmerge(U, A);
+      if (m) return { price: U * Q, qty: Q };
+      return { price: A > U * Q * 1.5 ? U * Q : A, qty: Q };
+    }
+    if (n >= 2 && v[n - 2] >= 10 && !isQty(toks[n - 1], v[n - 1])) {   // "단가 [수량+금액]" 두 조각
+      const U = v[n - 2], X = v[n - 1];
+      if (X === U) return { price: U, qty: 1 };
+      const m = unmerge(U, X); if (m) return m;
+      return { price: X, qty: 0 };
+    }
+    if (n >= 2 && isQty(toks[n - 2], v[n - 2]) && v[n - 1] >= 10) return { price: v[n - 1], qty: v[n - 2] }; // "수량 금액"
+    const last = [...v].reverse().find(x => x >= 10);
+    return last ? { price: last, qty: 0 } : null;
+  }
+  // 실제 구매 금액(실구매·실결제·할인후 등) 줄이 있으면 그 금액이 진짜 금액
+  const REAL = /(실\s*구\s*매|실\s*제\s*구\s*매|실\s*결\s*제|실\s*판\s*매|실\s*금\s*액|할\s*인\s*후|최\s*종\s*금)/;
+  const DISC = /(할\s*인|쿠\s*폰|에누리|행사)/;
+  let lastLine = -9;
   for (let i = head >= 0 ? head + 1 : 0; i < end; i++) {
     let l = lines[i];
+    const last = out.items[out.items.length - 1];
+    if (last && REAL.test(l) && !/[총합]/.test(l)) { const t = numToks(l).map(toNum).filter(x => x >= 10); if (t.length) { last.price = t[t.length - 1]; continue; } }
+    if (last && i === lastLine + 1 && DISC.test(l) && !/[총합]/.test(l)) {         // 상품 바로 아래 할인 줄 → 그 상품에서 빼기
+      const t = numToks(l).map(toNum).filter(x => x !== 0); if (t.length) { const d = Math.abs(t[t.length - 1]); if (d < last.price) last.price -= d; lastLine = i; continue; } }
     if (SKIP.test(l) || isDateLine(l)) continue;
-    let nums = prices(l);
+    let toks = numToks(l);
     // 이름만 있는 줄 + 다음 줄이 숫자만 → 합치기
-    if (!nums.length && i + 1 < end && /[가-힣A-Za-z]/.test(l) && !/[가-힣A-Za-z]{2,}/.test(lines[i + 1]) && prices(lines[i + 1]).length) { l = l + " " + lines[i + 1]; i++; nums = prices(l); }
-    if (!nums.length) continue;
-    const price = toNum(nums[nums.length - 1]);
-    if (price <= 0 || price > 5000000) continue;
+    if (!toks.some(t => toNum(t) >= 10) && i + 1 < end && /[가-힣A-Za-z]/.test(l) && !/[가-힣A-Za-z]{2,}/.test(lines[i + 1]) && numToks(lines[i + 1]).length) { l = l + " " + lines[i + 1]; i++; toks = numToks(l); }
+    const am = amountOf(toks);
+    if (!am || am.price <= 0 || am.price > 5000000) continue;
     const tk = l.trim().split(/\s+/); if (tk.length > 1 && /^\d{1,4}$/.test(tk[0])) tk.shift();
     const name = tk.filter(t => !isNum(t) && !/^\d{8,}$/.test(t)).join(" ")   // 숫자만 있는 조각(금액·수량·바코드) 빼기
       .replace(/^[\s*#\-.·]+|[\s*#\-.·]+$/g, "").trim();
     if (!/[가-힣A-Za-z]/.test(name) || name.length > 40) continue;
-    out.items.push({ name, price });
+    out.items.push({ name, price: am.price, ...(am.qty ? { qty: am.qty } : {}) });
+    lastLine = i;
     if (out.items.length >= 80) break;
   }
   if (!out.total) out.total = out.items.reduce((a, b) => a + b.price, 0);
