@@ -732,6 +732,9 @@
   .rc-acts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
   .rc-acts .rc-more{margin:0;width:auto;min-width:0;white-space:nowrap;justify-content:center;padding:11px 12px}
   .rc-acts .rc-more small{overflow:hidden;text-overflow:ellipsis}
+  /* 구매 내역: 상품명 왼쪽 정렬, 단가·금액 오른쪽 정렬 (안쪽 여백) */
+  .rc-table .rc-row .n{text-align:left!important;padding-left:10px!important}
+  .rc-table .rc-row .u,.rc-table .rc-row .p{text-align:right!important;padding-right:10px!important}
 </style>
 </head>
 <body>
@@ -2279,7 +2282,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v85";
+const APP_VER = "v86";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
