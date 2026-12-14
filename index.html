@@ -723,7 +723,7 @@
   .rc-table .rc-row .p{text-align:right}
   .rc-table .rc-row button{font-size:14px}
   /* 구매 내역 표: NO | 상품명 | 단가 | 수량 | 금액, 모두 가운데 정렬 */
-  .rc-th,.rc-table .rc-row{grid-template-columns:34px minmax(0,1fr) 64px 38px 72px}
+  .rc-th,.rc-table .rc-row{grid-template-columns:34px minmax(0,1fr) 64px 38px 58px}
   .rc-th span{text-align:center!important;padding:7px 2px}
   .rc-th span:last-child{border-right:none}
   .rc-table .rc-row input{text-align:center!important;padding:8px 3px;font-size:14px}
@@ -735,6 +735,11 @@
   /* 구매 내역: 상품명 왼쪽 정렬, 단가·금액 오른쪽 정렬 (안쪽 여백) */
   .rc-table .rc-row .n{text-align:left!important;padding-left:10px!important}
   .rc-table .rc-row .u,.rc-table .rc-row .p{text-align:right!important;padding-right:10px!important}
+  .field input.rc-store{width:100%;box-sizing:border-box;border:none!important;border-radius:0;background:none!important;box-shadow:none;margin-bottom:4px;font:inherit;font-size:19px;font-weight:800;color:var(--ink);padding:2px 2px 8px;outline:none}
+  .field input.rc-store:focus{border-bottom:2px solid var(--main)!important;box-shadow:none}
+  .rc-tools{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+  .rc-status:empty{display:none}
+  .rc-table .rc-row .p{padding-right:7px!important;padding-left:2px!important}
 </style>
 </head>
 <body>
@@ -972,19 +977,21 @@
   <div class="modal">
     <h2 id="rcTitle">영수증 확인</h2>
     <div class="rc-status" id="rcStatus"></div>
-    <div class="rc-pages" id="rcPages"></div>
-    <div class="rc-acts"><button class="rc-more" id="rcMoreBtn" type="button">📷 이어서 찍기</button>
-      <button class="rc-more rc-again" id="rcAgainBtn" type="button">🔄 다시 읽기</button></div>
-    <input type="file" id="rcMoreCam" accept="image/*" capture="environment" hidden>
-    <div class="row">
-      <div class="field"><label>구매일</label><input type="date" id="rcDate"></div>
-      <div class="field"><label>마트</label><input id="rcStore" maxlength="30" placeholder="예: 이마트"></div>
+    <!-- 사진·이어서 찍기·다시 읽기: 평소에는 숨기고 필요할 때 펼침 -->
+    <div class="rc-photo-box" id="rcPhotoBox" style="display:none">
+      <div class="rc-pages" id="rcPages"></div>
+      <div class="rc-acts"><button class="rc-more" id="rcMoreBtn" type="button">📷 이어서 찍기</button>
+        <button class="rc-more rc-again" id="rcAgainBtn" type="button">🔄 다시 읽기</button></div>
     </div>
-    <div class="field"><label>구매 내역 <small style="font-weight:500;color:var(--sub)">칸을 눌러 고치세요 · 고친 상품명은 다음부터 기억해요 · 상품명을 지우면 그 줄은 빠져요</small></label>
+    <input type="file" id="rcMoreCam" accept="image/*" capture="environment" hidden>
+    <input type="date" id="rcDate" hidden>
+    <div class="field">
+      <input class="rc-store" id="rcStore" maxlength="30" placeholder="마트 이름">
       <div class="rc-table"><div class="rc-th"><span>NO</span><span>상품명</span><span>단가</span><span>수량</span><span>금액</span></div><div id="rcItems"></div></div>
       <button class="rc-addrow" id="rcAddRow">＋ 줄 추가</button></div>
     <div class="rc-total">합계 <b id="rcTotal">0원</b></div>
-    <button class="rc-addrow" id="rcRawBtn" type="button" style="display:none">🔍 읽은 글자 보기</button>
+    <div class="rc-tools"><button class="rc-addrow" id="rcPhotoToggle" type="button">📷 사진·다시 읽기 ▾</button>
+      <button class="rc-addrow" id="rcRawBtn" type="button" style="display:none">🔍 읽은 글자 보기</button></div>
     <pre class="rc-raw" id="rcRaw" style="display:none"></pre>
     <div class="btns">
       <button class="btn-del" id="rcDel">삭제</button>
@@ -2103,9 +2110,11 @@ function renderRcPages(r){
 }
 function openRc(r){
   rcEditing = { ...r }; renderRcPages(r);
+  $("rcPhotoBox").style.display = "none"; $("rcPhotoToggle").textContent = "📷 사진·다시 읽기 ▾";
   $("rcDel").style.display = r.author === me ? "" : "none";
   fillRc(r); $("rcModal").classList.add("on");
 }
+$("rcPhotoToggle").onclick = () => { const b = $("rcPhotoBox"), on = b.style.display === "none"; b.style.display = on ? "" : "none"; $("rcPhotoToggle").textContent = on ? "📷 사진·다시 읽기 ▴" : "📷 사진·다시 읽기 ▾"; };
 $("rcPages").onclick = e => { const im = e.target.closest("img"); if (im) showImage(im.src, `영수증 ${+im.dataset.i + 1}번째 사진`); };
 $("rcMoreBtn").onclick = () => { if (rcEditing?.status === "reading") return toast("앞 사진을 읽는 중이에요. 잠시 뒤에 찍어 주세요"); $("rcMoreCam").click(); };
 // 서버를 고친 뒤 이미 올린 영수증을 다시 읽게 하기
@@ -2132,7 +2141,7 @@ function fillRc(r){
   rcEditing = { ...rcEditing, ...r }; renderRcPages(rcEditing);
   $("rcTitle").textContent = r.status === "reading" ? "영수증 읽는 중…" : "영수증 확인";
   $("rcStatus").textContent = r.status === "reading" ? "⏳ 글자를 읽고 있어요 (몇 초 걸려요)"
-    : r.status === "failed" ? "⚠️ " + rcReason(r.error) : r.status === "read" ? ((r.items||[]).length ? "✅ 다 읽었어요. 틀린 곳만 고쳐서 저장하세요." : "⚠️ 글자는 읽었는데 품목 줄을 못 찾았어요. 아래 '읽은 글자 보기'를 캡처해서 보내 주세요.") : "";
+    : r.status === "failed" ? "⚠️ " + rcReason(r.error) : r.status === "read" ? ((r.items||[]).length ? "" : "⚠️ 글자는 읽었는데 품목 줄을 못 찾았어요. 아래 '읽은 글자 보기'를 캡처해서 보내 주세요.") : "";
   $("rcRawBtn").style.display = r.rawText ? "" : "none"; $("rcRaw").style.display = "none"; $("rcRaw").textContent = r.rawText || "";
   $("rcDate").value = r.date || ymd(new Date()); $("rcStore").value = r.store || "";
   $("rcItems").innerHTML = (r.items || []).map((it, i) => rcRowHtml(it, i)).join("");
@@ -2285,7 +2294,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v87";
+const APP_VER = "v88";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
