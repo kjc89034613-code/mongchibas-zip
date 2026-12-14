@@ -729,9 +729,9 @@
   .rc-table .rc-row input{text-align:center!important;padding:8px 3px;font-size:14px}
   .rc-table .rc-row input:last-child{border-right:none!important}
   .rc-table .rc-row .no{color:var(--sub);font-weight:700}
-  .rc-acts{display:flex;gap:8px;margin-bottom:12px}
-  .rc-acts .rc-more{margin-bottom:0;flex:1}
-  .rc-acts .rc-again{flex:0 0 auto;justify-content:center}
+  .rc-acts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+  .rc-acts .rc-more{margin:0;width:auto;min-width:0;white-space:nowrap;justify-content:center;padding:11px 12px}
+  .rc-acts .rc-more small{overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -970,7 +970,7 @@
     <h2 id="rcTitle">영수증 확인</h2>
     <div class="rc-status" id="rcStatus"></div>
     <div class="rc-pages" id="rcPages"></div>
-    <div class="rc-acts"><button class="rc-more" id="rcMoreBtn" type="button">📷 이어서 찍기 <small>긴 영수증 다음 부분</small></button>
+    <div class="rc-acts"><button class="rc-more" id="rcMoreBtn" type="button">📷 이어서 찍기</button>
       <button class="rc-more rc-again" id="rcAgainBtn" type="button">🔄 다시 읽기</button></div>
     <input type="file" id="rcMoreCam" accept="image/*" capture="environment" hidden>
     <div class="row">
@@ -2279,7 +2279,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v84";
+const APP_VER = "v85";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
