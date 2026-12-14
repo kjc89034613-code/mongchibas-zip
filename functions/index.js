@@ -113,9 +113,24 @@ const MONEY = /-?\d{1,3}(?:[,.]\d{3})+|\d{3,7}/g;
 
 // 글자 조각(단어)들을 위치(y)로 묶어 한 줄씩 만듦 → 표 모양 영수증도 "품목 … 금액" 한 줄이 됨
 function buildLines(words) {
+  // 사진이 옆으로 돌아가거나 기울어져 찍혀도 되도록: 글자들의 기울기(중간값)만큼 되돌려 똑바로 세운 뒤 줄을 묶음
+  const angs = words.map(w => { const v = (w.boundingPoly && w.boundingPoly.vertices) || [];
+    return v.length >= 2 ? Math.atan2((v[1].y || 0) - (v[0].y || 0), (v[1].x || 0) - (v[0].x || 0)) : null; })
+    .filter(a => a !== null && isFinite(a));
+  let th = 0;
+  if (angs.length) {
+    // 각도 평균은 원 위에서 구함 (−180°/180° 경계 문제 방지), 그다음 큰 방향 근처 값들의 중간값으로 다듬기
+    const sx = angs.reduce((a, t) => a + Math.cos(t), 0), sy = angs.reduce((a, t) => a + Math.sin(t), 0);
+    const mean = Math.atan2(sy, sx);
+    const near = angs.map(t => { let d = t - mean; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; })
+      .filter(d => Math.abs(d) < 0.35).sort((a, b) => a - b);
+    th = mean + (near.length ? near[Math.floor(near.length / 2)] : 0);
+  }
+  const c = Math.cos(th), sn = Math.sin(th);
+  const rot = p => ({ x: (p.x || 0) * c + (p.y || 0) * sn, y: -(p.x || 0) * sn + (p.y || 0) * c });
   const ws = words.map(w => {
-    const v = (w.boundingPoly && w.boundingPoly.vertices) || [];
-    const xs = v.map(p => p.x || 0), ys = v.map(p => p.y || 0);
+    const v = ((w.boundingPoly && w.boundingPoly.vertices) || []).map(rot);
+    const xs = v.map(p => p.x), ys = v.map(p => p.y);
     const top = Math.min(...ys), bot = Math.max(...ys);
     return { t: w.description, x: Math.min(...xs), yc: (top + bot) / 2, h: Math.max(1, bot - top) };
   }).filter(w => w.t && isFinite(w.yc));
