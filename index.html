@@ -740,6 +740,22 @@
   .rc-tools{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
   .rc-status:empty{display:none}
   .rc-table .rc-row .p{padding-right:7px!important;padding-left:2px!important}
+  /* 달력 아래 영수증: 표 형태 */
+  .rc-card .rh{display:flex;align-items:center;gap:10px}
+  .rc-card .rs{flex:1;min-width:0;display:flex;flex-direction:column}
+  .rc-card .rs b{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rc-card .rs span{font-size:12.5px;color:var(--sub);font-weight:500}
+  .rc-edit{flex-shrink:0;border:1.6px solid #9db3a5;background:#fff;color:var(--main);border-radius:10px;padding:6px 14px;font:inherit;font-size:14px;font-weight:700}
+  table.rv{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed;font-size:14px;border:1.6px solid #9db3a5;border-radius:10px;overflow:hidden;border-style:hidden;box-shadow:0 0 0 1.6px #9db3a5}
+  table.rv th{background:#e7efe9;color:#2f3d34;font-weight:800;font-size:13px;padding:7px 4px;border:1px solid #c9d6cc;text-align:center}
+  table.rv th:nth-child(1){width:auto}
+  table.rv th:nth-child(2){width:64px} table.rv th:nth-child(3){width:38px} table.rv th:nth-child(4){width:66px}
+  table.rv td{padding:7px 6px;border:1px solid #d6dfd8;vertical-align:middle}
+  table.rv td.n{text-align:left;padding-left:9px;word-break:break-word}
+  table.rv td.m{text-align:right;padding-right:8px;white-space:nowrap}
+  table.rv td.q{text-align:center}
+  table.rv tfoot td{font-weight:800;background:#f6f8f6;text-align:center}
+  table.rv tfoot td.m{text-align:right}
 </style>
 </head>
 <body>
@@ -2197,12 +2213,15 @@ function renderRcCal(){
     .sort((a,b) => b.date.localeCompare(a.date));
   const sel = rcSel ? new Date(rcSel+"T00:00") : null;
   const tot = list.reduce((a,r) => a + (+r.total||0), 0);
-  $("rcDayLabel").textContent = sel ? `${sel.getMonth()+1}월 ${sel.getDate()}일 구매 ${list.length ? "· " + won(tot) : ""}` : `${rcM+1}월 구매 · ${won(tot)}`;
+  $("rcDayLabel").textContent = sel ? `${sel.getMonth()+1}월 ${sel.getDate()}일${list.length ? " · " + won(tot) : ""}` : `${rcM+1}월 · ${won(tot)}`;
   $("rcDay").innerHTML = list.length ? list.map(r => `<div class="rc-card" data-id="${r.id}">
-      <div class="rh">${r.imageUrl ? `<span class="rth"><img src="${esc(r.imageUrl)}" data-act="img" alt="영수증">${rcPagesOf(r).length > 1 ? `<i>${rcPagesOf(r).length}장</i>` : ""}</span>` : ""}<b>${esc(r.store || "영수증")}</b>
-        <span>${md(r.date)} · ${MEMBERS[r.author]?.name.slice(1)||"?"}</span><button class="edit" data-act="edit">수정</button></div>
-      <ul>${(r.items||[]).map(it => `<li><span>${esc(it.name)}${it.qty && it.qty !== 1 ? ` <em class="rq">${it.qty < 1 || it.qty % 1 ? it.qty + "kg" : "×" + it.qty}</em>` : ""}</span><span>${won(it.price)}</span></li>`).join("")}</ul>
-      <div class="sum"><span>합계</span><span>${won(r.total)}</span></div></div>`).join("")
+      <div class="rh">${r.imageUrl ? `<span class="rth"><img src="${esc(r.imageUrl)}" data-act="img" alt="영수증">${rcPagesOf(r).length > 1 ? `<i>${rcPagesOf(r).length}장</i>` : ""}</span>` : ""}
+        <div class="rs"><b>${esc(r.store || "영수증")}</b><span>${md(r.date)} · ${MEMBERS[r.author]?.name.slice(1)||"?"}</span></div>
+        <button class="rc-edit" data-act="edit">수정</button></div>
+      <table class="rv"><thead><tr><th>상품명</th><th>단가</th><th>수량</th><th>금액</th></tr></thead><tbody>
+      ${(r.items||[]).map(it => { const q = it.qty || 1, u = it.unit || Math.round((it.price||0) / q);
+        return `<tr><td class="n">${esc(it.name)}</td><td class="m">${(+u).toLocaleString("ko-KR")}</td><td class="q">${q}</td><td class="m">${(+it.price||0).toLocaleString("ko-KR")}</td></tr>`; }).join("")}
+      </tbody><tfoot><tr><td colspan="3">합계</td><td class="m">${(+r.total||0).toLocaleString("ko-KR")}</td></tr></tfoot></table></div>`).join("")
     : `<div class="card muted" style="text-align:center">${sel ? "이날 올린 영수증이 없어요" : "이 달 영수증이 없어요"}</div>`;
 }
 $("rcCal").onclick = e => { const b = e.target.closest(".d"); if (!b) return; rcSel = rcSel === b.dataset.key ? null : b.dataset.key; renderRcCal(); };
@@ -2294,7 +2313,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v89";
+const APP_VER = "v90";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
