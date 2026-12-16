@@ -1,6 +1,6 @@
 // 몽치바스 서비스워커 - 화면 파일은 항상 최신 우선(네트워크 먼저), 실패 시 저장본 사용 + 푸시 알림
-const CACHE = "mcb-v105";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.ico"];
+const CACHE = "mcb-v106";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.ico", "./badge-96.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "mcb-badge").map(k => caches.delete(k)))).then(() => self.clients.claim())
@@ -40,7 +40,7 @@ firebase.messaging().onBackgroundMessage(payload => {
   return self.registration.showNotification(d.title || "몽치바스", {
     body: d.body || "",
     icon: "icon-192.png",
-    badge: "icon-192.png",
+    badge: "badge-96.png",
     tag: d.tag || undefined,       // 같은 방 알림은 하나로 묶음
     renotify: !!d.tag,
     data: { url: "./index.html" + (d.room ? "#room=" + d.room : d.page ? "#page=" + d.page : "") }
