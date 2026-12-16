@@ -2499,7 +2499,7 @@ $("pushTest").onclick = async () => {
   if (perm !== "granted") return toast("알림 권한이 꺼져 있어요 → 휴대폰 설정 → 애플리케이션 → 몽치바스(또는 Chrome) → 알림 허용");
   try {
     const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification("몽치바스 알림 시험 🔔", { body: "이 알림이 상태바에 보이면 휴대폰 설정은 정상이에요", icon: "icon-192.png", badge: "icon-192.png", tag: "mcb-test" });
+    await reg.showNotification("몽치바스 알림 시험 🔔", { body: "이 알림이 상태바에 보이면 휴대폰 설정은 정상이에요", icon: "icon-192.png", badge: "badge-96.png", tag: "mcb-test" });
     await enablePush(false);
     toast("알림을 보냈어요. 상태바를 내려서 확인해 보세요");
   } catch(e){ toast("알림 시험 실패: " + (e.message || e)); }
