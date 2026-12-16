@@ -824,6 +824,10 @@
   /* 댓글: 이름·시간 줄과 글 사이 띄우기, 글 줄간격 좁게 */
   .cmt .cw{margin-bottom:5px}
   .cmt .ct{line-height:1.35!important}
+  /* 말풍선 배경 = 보낸 사람 고유 색, 글씨는 흰색 굵게 */
+  .msg .bubble,.msg.mine .bubble,.msg:not(.mine) .bubble{background:var(--mc)!important;color:#fff!important;font-weight:700!important;border:none!important;box-shadow:none!important}
+  .msg .bubble .msg-link{color:#fff!important;text-decoration:underline}
+  .msg .bubble .quote{border-left-color:rgba(255,255,255,.7)!important;color:#fff;opacity:.9}
 </style>
 </head>
 <body>
@@ -1454,7 +1458,7 @@ function renderChat(){
     if (day !== lastDay) { html += `<div class="day-sep"><span>${d.getMonth()+1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일</span></div>`; lastAuthor=""; }
     const mine = m.author === me, mem = MEMBERS[m.author] || {short:"?",color:"#999",role:"?"};
     const cont = m.author === lastAuthor && d - lastTime < 5*60*1000;
-    html += `<div class="msg ${mine?"mine":""} ${cont?"cont":""}" data-id="${m.id}" data-author="${m.author}">
+    html += `<div class="msg ${mine?"mine":""} ${cont?"cont":""}" data-id="${m.id}" data-author="${m.author}" style="--mc:${MEMBERS[m.author]?.color||"#999"}">
       ${mine?"":avatar(m.author)}
       <div class="col">${mine?"":`<div class="name">${mem.role}</div>`}
         ${m.replyTo && m.type!=="text" && m.type ? quoteHtml(m.replyTo) : ""}
@@ -2440,7 +2444,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v105";
+const APP_VER = "v111";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
