@@ -824,10 +824,13 @@
   /* 댓글: 이름·시간 줄과 글 사이 띄우기, 글 줄간격 좁게 */
   .cmt .cw{margin-bottom:5px}
   .cmt .ct{line-height:1.35!important}
-  /* 말풍선 배경 = 보낸 사람 고유 색, 글씨는 흰색 굵게 */
-  .msg .bubble,.msg.mine .bubble,.msg:not(.mine) .bubble{background:var(--mc)!important;color:#fff!important;font-weight:700!important;border:none!important;box-shadow:none!important}
-  .msg .bubble .msg-link{color:#fff!important;text-decoration:underline}
-  .msg .bubble .quote{border-left-color:rgba(255,255,255,.7)!important;color:#fff;opacity:.9}
+  /* 카카오톡처럼: 대화창 배경 #bacee0, 받은 말풍선 흰색, 보낸 말풍선 노란색, 글씨는 모두 검정 */
+  :root{--chat-bg:#bacee0}
+  #chatList{background:#bacee0}
+  .msg .bubble,.msg:not(.mine) .bubble{background:#fff!important;color:#191919!important;font-weight:600!important;border:none!important;box-shadow:none!important}
+  .msg.mine .bubble{background:#fee500!important;color:#191919!important}
+  .msg .bubble .msg-link{color:#1f5fae!important;text-decoration:underline}
+  .msg .bubble .quote{border-left-color:rgba(0,0,0,.25)!important;color:#191919;opacity:.75}
 </style>
 </head>
 <body>
@@ -2444,7 +2447,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v111";
+const APP_VER = "v112";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
