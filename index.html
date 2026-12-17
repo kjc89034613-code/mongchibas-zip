@@ -875,6 +875,8 @@
   table.rcp-view col.w-t{width:10%} table.rcp-view col.w-o{width:11%}
   table.rcp-view td.n{white-space:normal!important;word-break:keep-all}
   table.rcp-view input.rq,table.rcp-view select{min-width:0!important;padding-left:0;padding-right:0}
+  .rcp-cats{grid-template-columns:repeat(4,1fr)!important}
+  .rcp-cats button{font-size:14.5px!important;padding:8px 0!important}
 </style>
 </head>
 <body>
@@ -2449,7 +2451,7 @@ onSnapshot(query(collection(db,"recipes"), orderBy("createdAt","desc"), limit(30
   renderRecipes(); if (rcpViewId) viewRecipe(rcpViewId, true);
 }, () => {});
 // 분류: 전체 / 한식 / 중식 / 양식 / 제과 / 디저트,  한식 세부: 밥 / 국 / 찌개 / 반찬 / 양념장 / 김장
-const RCP_CATS = ["전체","한식","중식","양식","제과","디저트"];
+const RCP_CATS = ["전체","한식","중식","일식","양식","제과","디저트"];
 const RCP_SUBS = { 한식: ["밥","국","찌개","반찬","양념장","김장"] };
 let rcpCat = "전체", rcpSub = "";
 // 재료 목록: 재료표가 있으면 표에서 "재료 수량단위", 없으면 메모 줄
@@ -2612,7 +2614,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v117";
+const APP_VER = "v118";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
