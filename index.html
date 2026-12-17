@@ -831,6 +831,33 @@
   .msg.mine .bubble{background:#fee500!important;color:#191919!important}
   .msg .bubble .msg-link{color:#1f5fae!important;text-decoration:underline}
   .msg .bubble .quote{border-left-color:rgba(0,0,0,.25)!important;color:#191919;opacity:.75}
+  /* 레시피: 검색 + 분류 버튼 + 재료표 */
+  .rcp-sbox{margin:6px 0 10px!important}
+  .rcp-cats,.rcp-subs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+  .rcp-cats button{border:1.6px solid #9db3a5;background:#fff;border-radius:10px;padding:8px 0;font:inherit;font-size:15px;font-weight:700;color:var(--ink)}
+  .rcp-cats button.on{background:var(--main);border-color:var(--main);color:#fff}
+  .rcp-subs{background:#f1f5f2;border-radius:12px;padding:8px;margin-bottom:12px}
+  .rcp-subs button{border:1.4px solid #c9d6cc;background:#fff;border-radius:999px;padding:5px 0;font:inherit;font-size:14px;font-weight:700;color:var(--ink)}
+  .rcp-subs button.on{background:#c27a2c;border-color:#c27a2c;color:#fff}
+  .rcp-item{margin-bottom:10px}
+  .rcp-item .rcp-card{margin-bottom:6px}
+  .rcp-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:6px}
+  table.rcp-tbl{border-collapse:collapse;width:100%;min-width:520px;font-size:13.5px;background:#fff}
+  table.rcp-tbl th{background:#e7efe9;color:#2f3d34;font-weight:800;padding:6px 4px;border:1px solid #b9c7bd;white-space:nowrap}
+  table.rcp-tbl td{border:1px solid #cfd9d2;padding:5px 6px;vertical-align:middle}
+  table.rcp-tbl td.g{text-align:center;font-weight:800;background:#f6f8f6;white-space:nowrap}
+  table.rcp-tbl td.n{text-align:center;font-weight:600;white-space:nowrap}
+  table.rcp-tbl td.c{text-align:center;white-space:nowrap}
+  table.rcp-tbl td.t{text-align:left}
+  table.rcp-edit td{padding:0}
+  table.rcp-edit input{width:100%;box-sizing:border-box;border:none!important;background:transparent!important;padding:6px 5px;font:inherit;font-size:13.5px;text-align:center;outline:none;min-width:0}
+  table.rcp-edit input:focus{background:#f3f8f4!important}
+  table.rcp-edit td:last-child input{text-align:left}
+  table.rcp-tbl:not(.rcp-edit){min-width:0;font-size:12.5px}
+  table.rcp-tbl:not(.rcp-edit) th{padding:5px 2px;font-size:12px}
+  table.rcp-tbl:not(.rcp-edit) td{padding:4px 3px}
+  table.rcp-tbl:not(.rcp-edit) td.t{white-space:normal;word-break:keep-all}
+  table.rcp-tbl:not(.rcp-edit) td.g{white-space:normal;word-break:keep-all}
 </style>
 </head>
 <body>
@@ -926,7 +953,9 @@
     <section class="page" id="page-recipe">
       <div class="col-head"><h2>레시피</h2><button class="head-btn" data-add="addRcpBtn" title="레시피 추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div class="scroll">
-        <input class="rcp-search" id="rcpSearch" placeholder="🔍 레시피·재료 찾기">
+        <div class="rc-search rcp-sbox"><label for="rcpSearch">검색</label><input id="rcpSearch" autocomplete="off"><button id="rcpQx" type="button" title="지우기">✕</button></div>
+        <div class="rcp-cats" id="rcpCats"></div>
+        <div class="rcp-subs" id="rcpSubs"></div>
         <div id="rcpList"></div>
       </div>
       <button class="fab" id="addRcpBtn">＋ 레시피 추가</button>
@@ -1095,7 +1124,14 @@
   <div class="modal">
     <h2 id="rcpModalTitle">레시피 추가</h2>
     <div class="field"><label>요리 이름</label><input id="rcpTitle" maxlength="40"></div>
-    <div class="field"><label>재료 (한 줄에 하나씩)</label><textarea id="rcpIng" rows="5" maxlength="1500" placeholder="돼지고기 300g&#10;김치 1/4포기&#10;두부 1모"></textarea></div>
+    <div class="row">
+      <div class="field"><label>분류</label><select id="rcpCat"></select></div>
+      <div class="field"><label>세부 분류</label><select id="rcpSub"></select></div>
+    </div>
+    <div class="field"><label>재료표 <small style="font-weight:500;color:var(--sub)">완성 · 재료 · 수량 · 단위 · 조리시간 · 비고</small></label>
+      <div class="rcp-tbl-wrap"><table class="rcp-tbl rcp-edit"><thead><tr><th>완성</th><th>재료</th><th>수량</th><th>단위</th><th>조리시간</th><th>비고</th></tr></thead><tbody id="rcpRows"></tbody></table></div>
+      <button class="rc-addrow" id="rcpAddRow" type="button">＋ 줄 추가</button></div>
+    <div class="field"><label>재료 메모 (한 줄에 하나씩, 표 대신 써도 돼요)</label><textarea id="rcpIng" rows="5" maxlength="1500" placeholder="돼지고기 300g&#10;김치 1/4포기&#10;두부 1모"></textarea></div>
     <div class="field"><label>만드는 법</label><textarea id="rcpSteps" rows="7" maxlength="4000" placeholder="1. 고기를 볶는다&#10;2. 김치를 넣는다"></textarea></div>
     <div class="field"><label>사진 (선택)</label>
       <div class="rcp-photo"><img id="rcpPhotoPv" alt=""><button class="btn-sub" id="rcpPhotoBtn" type="button">사진 고르기</button><button class="rc-addrow" id="rcpPhotoDel" type="button">사진 빼기</button></div>
@@ -1114,6 +1150,7 @@
     <h2 id="rcpvTitle"></h2>
     <div class="rcpv-meta" id="rcpvMeta"></div>
     <div class="rcpv-sec">재료</div>
+    <div class="rcp-tbl-wrap" id="rcpvTbl"></div>
     <div id="rcpvIng"></div>
     <button class="rcpv-cart" id="rcpvCart">🛒 고른 재료 장보기에 담기</button>
     <div class="rcpv-sec">만드는 법</div>
@@ -2371,21 +2408,57 @@ $("rcDay").onclick = e => {
 
 // ===== 레시피 =====
 let recipes = [], rcpEditing = null, rcpPhoto = null, rcpViewId = null;
+// 우리 집 김장 레시피(재료표)를 한 번만 넣어 둠 — 이미 있으면 건드리지 않음
+const KIMJANG_ROWS = [{"group": "김장배추", "name": "절임배추", "qty": "60", "unit": "Kg", "time": "", "note": "20Kg x 3박스"}, {"group": "김장속", "name": "멸치액젓", "qty": "1.8", "unit": "L", "time": "", "note": "병 3/4(1.4Kg)"}, {"group": "김장속", "name": "새우젓", "qty": "1.5", "unit": "Kg", "time": "", "note": "스텐계량컵 1.5컵"}, {"group": "김장속", "name": "생새우", "qty": "1", "unit": "Kg", "time": "", "note": ""}, {"group": "김장속", "name": "고춧가루", "qty": "6", "unit": "SGC", "time": "", "note": "스텐계량컵 6컵"}, {"group": "김장속", "name": "마늘", "qty": "1.5", "unit": "SGC", "time": "", "note": "스텐계량컵 1.5컵"}, {"group": "김장속", "name": "생강", "qty": "0.33", "unit": "SGC", "time": "", "note": "스텐계량컵 1/3컵"}, {"group": "김장속", "name": "홍갓", "qty": "1", "unit": "단", "time": "", "note": ""}, {"group": "김장속", "name": "쪽파", "qty": "1", "unit": "단", "time": "", "note": "파김치용"}, {"group": "김장속", "name": "양파", "qty": "2", "unit": "EA", "time": "", "note": "갈아 넣기"}, {"group": "김장속", "name": "무", "qty": "3", "unit": "EA", "time": "", "note": "3개 갈아 넣기"}, {"group": "김장속", "name": "무", "qty": "3", "unit": "EA", "time": "", "note": "3개 채 썰기"}, {"group": "김장속", "name": "청각", "qty": "1", "unit": "EA", "time": "", "note": "1개 갈아 넣기"}, {"group": "김장속", "name": "배", "qty": "2", "unit": "EA", "time": "", "note": "2개 갈아 넣기"}, {"group": "찹쌀물", "name": "매실액", "qty": "", "unit": "", "time": "", "note": ""}, {"group": "찹쌀물", "name": "생수", "qty": "8", "unit": "L", "time": "", "note": ""}, {"group": "찹쌀물", "name": "찹쌀가루", "qty": "750", "unit": "g", "time": "", "note": ""}, {"group": "찹쌀물", "name": "다시마", "qty": "4", "unit": "장", "time": "", "note": ""}, {"group": "찹쌀물", "name": "황태머리", "qty": "4", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "양파", "qty": "2", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "무", "qty": "1", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "표고버섯", "qty": "10", "unit": "EA", "time": "", "note": "표고버섯 말린것"}, {"group": "찹쌀물", "name": "대파", "qty": "2", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "디포리", "qty": "15", "unit": "마리", "time": "", "note": ""}, {"group": "찹쌀물", "name": "멸치", "qty": "40", "unit": "마리", "time": "", "note": ""}];
+async function seedKimjang(){
+  try { const ref = doc(db,"recipes","seed-kimjang"); if ((await getDoc(ref)).exists()) return;
+    await setDoc(ref, { title: "김장", cat: "한식", sub: "김장", rows: KIMJANG_ROWS, ingredients: "", steps: "", author: "dad", createdAt: serverTimestamp() }); } catch(e){}
+}
+setTimeout(seedKimjang, 3000);
 onSnapshot(query(collection(db,"recipes"), orderBy("createdAt","desc"), limit(300)), snap => {
   recipes = snap.docs.map(d => ({ id:d.id, ...d.data({serverTimestamps:"estimate"}) }));
   renderRecipes(); if (rcpViewId) viewRecipe(rcpViewId, true);
 }, () => {});
-const ingOf = r => (r.ingredients || "").split("\n").map(x => x.trim()).filter(Boolean);
+// 분류: 전체 / 한식 / 중식 / 양식 / 제과 / 디저트,  한식 세부: 밥 / 국 / 찌개 / 반찬 / 양념장 / 김장
+const RCP_CATS = ["전체","한식","중식","양식","제과","디저트"];
+const RCP_SUBS = { 한식: ["밥","국","찌개","반찬","양념장","김장"] };
+let rcpCat = "전체", rcpSub = "";
+// 재료 목록: 재료표가 있으면 표에서 "재료 수량단위", 없으면 메모 줄
+const ingOf = r => (r.rows && r.rows.length) ? r.rows.filter(x => x.name).map(x => [x.name, x.qty ? x.qty + (x.unit || "") : ""].join(" ").trim())
+  : (r.ingredients || "").split("\n").map(x => x.trim()).filter(Boolean);
+// 재료표 (완성 칸은 같은 값이 이어지면 한 칸으로 합침)
+function rcpTableHtml(r){
+  const rows = (r.rows || []).filter(x => x.name || x.group); if (!rows.length) return "";
+  let html = `<table class="rcp-tbl"><thead><tr><th>완성</th><th>재료</th><th>수량</th><th>단위</th><th>조리시간</th><th>비고</th></tr></thead><tbody>`;
+  for (let i = 0; i < rows.length; i++) {
+    const x = rows[i]; let span = 0;
+    if (i === 0 || rows[i-1].group !== x.group) { span = 1; while (i + span < rows.length && rows[i+span].group === x.group) span++; }
+    html += `<tr>${span ? `<td class="g" rowspan="${span}">${esc(x.group||"")}</td>` : ""}<td class="n">${esc(x.name||"")}</td><td class="c">${esc(x.qty||"")}</td><td class="c">${esc(x.unit||"")}</td><td class="c">${esc(x.time||"")}</td><td class="t">${esc(x.note||"")}</td></tr>`;
+  }
+  return html + "</tbody></table>";
+}
+function renderRcpCats(){
+  $("rcpCats").innerHTML = RCP_CATS.map(c => `<button class="${c===rcpCat?"on":""}" data-c="${c}">${c}</button>`).join("");
+  const subs = RCP_SUBS[rcpCat] || [];
+  $("rcpSubs").innerHTML = subs.map(c => `<button class="${c===rcpSub?"on":""}" data-s="${c}">${c}</button>`).join("");
+  $("rcpSubs").style.display = subs.length ? "" : "none";
+}
 function renderRecipes(){
-  const q = $("rcpSearch").value.trim();
-  const list = recipes.filter(r => !q || r.title.includes(q) || (r.ingredients||"").includes(q));
-  $("rcpList").innerHTML = list.length ? list.map(r => `<div class="rcp-card" data-id="${r.id}">
+  renderRcpCats();
+  const q = $("rcpSearch").value.trim().replace(/\s+/g, "");
+  const has = (r, t) => (r.title + " " + ingOf(r).join(" ") + " " + (r.ingredients||"")).replace(/\s+/g, "").includes(t);
+  const list = recipes.filter(r => (rcpCat === "전체" || r.cat === rcpCat) && (!rcpSub || r.sub === rcpSub) && (!q || has(r, q)));
+  $("rcpList").innerHTML = list.length ? list.map(r => `<div class="rcp-item"><div class="rcp-card" data-id="${r.id}">
       ${r.photoUrl ? `<img src="${esc(r.photoUrl)}" alt="" loading="lazy">` : `<div class="ph">🍲</div>`}
       <div class="rt"><b>${esc(r.title)}</b><span>${esc(ingOf(r).join(", ") || "재료 없음")}</span>
-        <small>${MEMBERS[r.author]?.name.slice(1)||"?"}${(r.comments||[]).length ? ` · 💬 ${r.comments.length}` : ""}</small></div></div>`).join("")
-    : `<div class="card muted" style="text-align:center">${q ? "찾는 레시피가 없어요" : "아직 레시피가 없어요<br>＋ 로 우리 집 요리법을 적어 보세요"}</div>`;
+        <small>${r.cat ? esc(r.cat) + (r.sub ? " · " + esc(r.sub) : "") + " · " : ""}${MEMBERS[r.author]?.name.slice(1)||"?"}${(r.comments||[]).length ? ` · 💬 ${r.comments.length}` : ""}</small></div></div>
+      ${rcpSub && r.rows && r.rows.length ? `<div class="rcp-tbl-wrap">${rcpTableHtml(r)}</div>` : ""}</div>`).join("")
+    : `<div class="card muted" style="text-align:center">${q ? "찾는 레시피가 없어요" : "이 분류에는 아직 레시피가 없어요<br>＋ 로 우리 집 요리법을 적어 보세요"}</div>`;
 }
 $("rcpSearch").oninput = renderRecipes;
+$("rcpQx").onclick = () => { $("rcpSearch").value = ""; renderRecipes(); };
+$("rcpCats").onclick = e => { const b = e.target.closest("button"); if (!b) return; rcpCat = b.dataset.c; rcpSub = ""; renderRecipes(); };
+$("rcpSubs").onclick = e => { const b = e.target.closest("button"); if (!b) return; rcpSub = rcpSub === b.dataset.s ? "" : b.dataset.s; renderRecipes(); };
 $("rcpList").onclick = e => { const c = e.target.closest(".rcp-card"); if (c) viewRecipe(c.dataset.id); };
 function viewRecipe(id, refresh){
   const r = recipes.find(x => x.id === id); if (!r) { $("rcpView").classList.remove("on"); rcpViewId = null; return; }
@@ -2393,7 +2466,10 @@ function viewRecipe(id, refresh){
   $("rcpvImg").src = r.photoUrl || ""; $("rcpvImg").classList.toggle("on", !!r.photoUrl);
   $("rcpvTitle").textContent = r.title;
   $("rcpvMeta").textContent = `${MEMBERS[r.author]?.name.slice(1)||"?"} 등록`;
-  if (!refresh) $("rcpvIng").innerHTML = ingOf(r).map((x,i) => `<label class="rcpv-ing"><input type="checkbox" data-i="${i}" checked>${esc(x)}</label>`).join("") || `<div class="muted">재료가 없어요</div>`;
+  const hasTbl = !!(r.rows && r.rows.length);
+  $("rcpvTbl").innerHTML = hasTbl ? rcpTableHtml(r) : ""; $("rcpvTbl").style.display = hasTbl ? "" : "none";
+  if (!refresh) $("rcpvIng").innerHTML = hasTbl ? "" : (ingOf(r).map((x,i) => `<label class="rcpv-ing"><input type="checkbox" data-i="${i}" checked>${esc(x)}</label>`).join("") || `<div class="muted">재료가 없어요</div>`);
+  $("rcpvCart").textContent = hasTbl ? "🛒 재료 전부 장보기에 담기" : "🛒 고른 재료 장보기에 담기";
   $("rcpvCart").style.display = ingOf(r).length ? "" : "none";
   $("rcpvSteps").textContent = r.steps || "";
   $("rcpvCmt").innerHTML = cmtHtml(r);
@@ -2406,7 +2482,8 @@ $("rcpView").addEventListener("click", e => { if (e.target === $("rcpView")) rcp
 cmtForms($("rcpvCmt"), "recipes");
 $("rcpvCart").onclick = async () => {
   const r = recipes.find(x => x.id === rcpViewId); if (!r) return;
-  const pick = [...$("rcpvIng").querySelectorAll("input:checked")].map(x => ingOf(r)[+x.dataset.i]);
+  const pick = (r.rows && r.rows.length) ? ingOf(r) : [...$("rcpvIng").querySelectorAll("input:checked")].map(x => ingOf(r)[+x.dataset.i]);
+  if (r.rows && r.rows.length && !confirm(`재료 ${pick.length}개를 모두 장보기에 담을까요?`)) return;
   if (!pick.length) return toast("담을 재료를 골라 주세요");
   try { await Promise.all(pick.map(text => addDoc(collection(db,"shopping"), { text, author: me, done: false, from: r.title, createdAt: serverTimestamp() })));
     toast(`장보기에 ${pick.length}개 담았어요 🛒`); } catch(err){ toast("담기 실패"); }
@@ -2416,11 +2493,22 @@ function openRcp(r){
   rcpEditing = r || null; rcpPhoto = null;
   $("rcpModalTitle").textContent = r ? "레시피 수정" : "레시피 추가";
   $("rcpTitle").value = r?.title || ""; $("rcpIng").value = r?.ingredients || ""; $("rcpSteps").value = r?.steps || "";
+  $("rcpCat").innerHTML = RCP_CATS.slice(1).map(c => `<option>${c}</option>`).join("");
+  $("rcpCat").value = r?.cat || (rcpCat !== "전체" ? rcpCat : "한식"); fillRcpSub(r?.sub || rcpSub);
+  $("rcpRows").innerHTML = ""; (r?.rows || []).forEach(addRcpRow); if (!(r?.rows || []).length) addRcpRow();
   $("rcpPhotoPv").src = r?.photoUrl || ""; $("rcpPhotoPv").classList.toggle("on", !!r?.photoUrl);
   $("rcpPhotoDel").style.display = r?.photoUrl ? "" : "none";
   $("rcpDel").style.display = r ? "" : "none";
   $("rcpModal").classList.add("on");
 }
+function fillRcpSub(v){ const subs = RCP_SUBS[$("rcpCat").value] || [];
+  $("rcpSub").innerHTML = `<option value="">(없음)</option>` + subs.map(c => `<option>${c}</option>`).join(""); $("rcpSub").value = subs.includes(v) ? v : ""; }
+$("rcpCat").onchange = () => fillRcpSub("");
+function addRcpRow(x = {}){
+  const last = $("rcpRows").lastElementChild, g = x.group ?? (last ? last.querySelector(".g").value : "");
+  $("rcpRows").insertAdjacentHTML("beforeend", `<tr><td><input class="g" value="${esc(g)}"></td><td><input class="n" value="${esc(x.name||"")}"></td><td><input class="q" inputmode="decimal" value="${esc(x.qty||"")}"></td><td><input class="u" value="${esc(x.unit||"")}"></td><td><input class="t" value="${esc(x.time||"")}"></td><td><input class="o" value="${esc(x.note||"")}"></td></tr>`);
+}
+$("rcpAddRow").onclick = () => addRcpRow();
 $("addRcpBtn").onclick = () => openRcp(null);
 $("rcpCancel").onclick = () => $("rcpModal").classList.remove("on");
 $("rcpPhotoBtn").onclick = () => $("rcpPhotoInput").click();
@@ -2429,7 +2517,9 @@ $("rcpPhotoInput").onchange = e => { const f = e.target.files[0]; e.target.value
 $("rcpPhotoDel").onclick = () => { rcpPhoto = "remove"; $("rcpPhotoPv").classList.remove("on"); $("rcpPhotoDel").style.display = "none"; };
 $("rcpSave").onclick = async () => {
   const title = $("rcpTitle").value.trim(); if (!title) return toast("요리 이름을 적어 주세요");
-  const data = { title, ingredients: $("rcpIng").value.trim(), steps: $("rcpSteps").value.trim() };
+  const rows = [...$("rcpRows").querySelectorAll("tr")].map(tr => ({ group: tr.querySelector(".g").value.trim(), name: tr.querySelector(".n").value.trim(),
+    qty: tr.querySelector(".q").value.trim(), unit: tr.querySelector(".u").value.trim(), time: tr.querySelector(".t").value.trim(), note: tr.querySelector(".o").value.trim() })).filter(x => x.name);
+  const data = { title, cat: $("rcpCat").value, sub: $("rcpSub").value, rows, ingredients: $("rcpIng").value.trim(), steps: $("rcpSteps").value.trim() };
   try {
     if (rcpPhoto && rcpPhoto !== "remove") { const up = await uploadImage(rcpPhoto, "recipes", "사진 올리는 중");
       if (rcpEditing?.photoPath) removeImage(rcpEditing.photoPath, rcpEditing.photoSize);
@@ -2447,7 +2537,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v112";
+const APP_VER = "v114";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
