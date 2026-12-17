@@ -875,7 +875,7 @@
   table.rcp-view col.w-t{width:10%} table.rcp-view col.w-o{width:11%}
   table.rcp-view td.n{white-space:normal!important;word-break:keep-all}
   table.rcp-view input.rq,table.rcp-view select{min-width:0!important;padding-left:0;padding-right:0}
-  .rcp-cats{grid-template-columns:repeat(4,1fr)!important}
+  .rcp-cats{grid-template-columns:repeat(3,1fr)!important}
   .rcp-cats button{font-size:14.5px!important;padding:8px 0!important}
 </style>
 </head>
@@ -2451,9 +2451,10 @@ onSnapshot(query(collection(db,"recipes"), orderBy("createdAt","desc"), limit(30
   renderRecipes(); if (rcpViewId) viewRecipe(rcpViewId, true);
 }, () => {});
 // 분류: 전체 / 한식 / 중식 / 양식 / 제과 / 디저트,  한식 세부: 밥 / 국 / 찌개 / 반찬 / 양념장 / 김장
-const RCP_CATS = ["전체","한식","중식","일식","양식","제과","디저트"];
+// 분류 버튼 (아무것도 안 고르면 전체가 보이고, 고른 버튼을 다시 누르면 해제)
+const RCP_CATS = ["한식","중식","일식","양식","제과","디저트"];
 const RCP_SUBS = { 한식: ["밥","국","찌개","반찬","양념장","김장"] };
-let rcpCat = "전체", rcpSub = "";
+let rcpCat = "", rcpSub = "";
 // 재료 목록: 재료표가 있으면 표에서 "재료 수량단위", 없으면 메모 줄
 const ingOf = r => (r.rows && r.rows.length) ? r.rows.filter(x => x.name).map(x => [x.name, x.qty ? x.qty + (x.unit || "") : ""].join(" ").trim())
   : (r.ingredients || "").split("\n").map(x => x.trim()).filter(Boolean);
@@ -2521,7 +2522,7 @@ function renderRecipes(){
   const q = $("rcpSearch").value.trim().replace(/\s+/g, "");
   const has = (r, t) => (r.title + " " + ingOf(r).join(" ") + " " + (r.ingredients||"")).replace(/\s+/g, "").includes(t);
   // 김장은 '전체' 첫 화면에는 안 보이고, 한식 안에서 보기 (검색하면 나옴)
-  const list = recipes.filter(r => (rcpCat === "전체" ? (q || r.sub !== "김장") : r.cat === rcpCat) && (!rcpSub || r.sub === rcpSub) && (!q || has(r, q)));
+  const list = recipes.filter(r => (!rcpCat ? (q || r.sub !== "김장") : r.cat === rcpCat) && (!rcpSub || r.sub === rcpSub) && (!q || has(r, q)));
   $("rcpList").innerHTML = list.length ? list.map(r => `<div class="rcp-item"><div class="rcp-card" data-id="${r.id}">
       ${r.photoUrl ? `<img src="${esc(r.photoUrl)}" alt="" loading="lazy">` : `<div class="ph">🍲</div>`}
       <div class="rt"><b>${esc(r.title)}</b><span>${esc(ingOf(r).join(", ") || "재료 없음")}</span>
@@ -2534,7 +2535,7 @@ $("rcpSearch").oninput = renderRecipes;
 $("noteCancel").onclick = () => { $("noteModal").classList.remove("on"); noteCtx = null; };
 $("noteSave").onclick = async () => { if (!noteCtx) return; await saveRcpRow(noteCtx.rid, noteCtx.i, { note: $("noteText").value.trim() }); $("noteModal").classList.remove("on"); noteCtx = null; renderRecipes(); if (rcpViewId) viewRecipe(rcpViewId, true); };
 $("rcpQx").onclick = () => { $("rcpSearch").value = ""; renderRecipes(); };
-$("rcpCats").onclick = e => { const b = e.target.closest("button"); if (!b) return; rcpCat = b.dataset.c; rcpSub = ""; renderRecipes(); };
+$("rcpCats").onclick = e => { const b = e.target.closest("button"); if (!b) return; rcpCat = rcpCat === b.dataset.c ? "" : b.dataset.c; rcpSub = ""; renderRecipes(); };
 $("rcpSubs").onclick = e => { const b = e.target.closest("button"); if (!b) return; rcpSub = rcpSub === b.dataset.s ? "" : b.dataset.s; renderRecipes(); };
 $("rcpList").onclick = e => { const c = e.target.closest(".rcp-card"); if (c) viewRecipe(c.dataset.id); };
 function viewRecipe(id, refresh){
@@ -2570,8 +2571,8 @@ function openRcp(r){
   rcpEditing = r || null; rcpPhoto = null;
   $("rcpModalTitle").textContent = r ? "레시피 수정" : "레시피 추가";
   $("rcpTitle").value = r?.title || ""; $("rcpIng").value = r?.ingredients || ""; $("rcpSteps").value = r?.steps || "";
-  $("rcpCat").innerHTML = RCP_CATS.slice(1).map(c => `<option>${c}</option>`).join("");
-  $("rcpCat").value = r?.cat || (rcpCat !== "전체" ? rcpCat : "한식"); fillRcpSub(r?.sub || rcpSub);
+  $("rcpCat").innerHTML = RCP_CATS.map(c => `<option>${c}</option>`).join("");
+  $("rcpCat").value = r?.cat || rcpCat || "한식"; fillRcpSub(r?.sub || rcpSub);
   $("rcpRows").innerHTML = ""; (r?.rows || []).forEach(addRcpRow); if (!(r?.rows || []).length) addRcpRow();
   $("rcpPhotoPv").src = r?.photoUrl || ""; $("rcpPhotoPv").classList.toggle("on", !!r?.photoUrl);
   $("rcpPhotoDel").style.display = r?.photoUrl ? "" : "none";
@@ -2614,7 +2615,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v118";
+const APP_VER = "v119";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
