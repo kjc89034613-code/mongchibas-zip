@@ -922,6 +922,15 @@
   .ml-who{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .ml-who button{border:1.6px solid var(--mc);background:#fff;color:var(--ink);border-radius:10px;padding:9px 0;font:inherit;font-size:14.5px;font-weight:700}
   .ml-who button.on{background:var(--mc);color:#fff}
+  /* 웹: 접힌 칸은 얇은 세로 띠 (메뉴 이름 세로 글씨) */
+  .wfold-btn{display:none}
+  @media (min-width:1100px){
+    .wfold-btn{display:inline-flex;border:1.4px solid #c9d6cc;background:#fff;color:var(--sub);border-radius:8px;padding:4px 8px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;flex-shrink:0}
+    .page.wfold{cursor:pointer;background:#f1f4f1!important;overflow:hidden;align-items:center;justify-content:flex-start}
+    .page.wfold > *{display:none!important}
+    .page.wfold::before{content:attr(data-title);writing-mode:vertical-rl;margin-top:22px;font-size:16px;font-weight:800;color:#2f3d34;letter-spacing:4px}
+    .page.wfold:hover{background:#e5ece6!important}
+  }
 </style>
 </head>
 <body>
@@ -1487,6 +1496,30 @@ function roomAvatar(key){
   return `<span class="avatar group">${Object.keys(MEMBERS).map(id=>`<span style="--c:${MEMBERS[id].color}">${pic(id)}</span>`).join("")}</span>`;
 }
 const isWide = () => window.matchMedia("(min-width: 1100px)").matches;
+// 웹(넓은 화면): 채팅·대화방·일정·운동·공지/제안만 펼치고, 장보기·식사·도서·레시피는 얇은 띠로 접어 둠 → 누르면 펼침, '접기'로 다시 접힘
+const WFOLD = ["shop","meal","book","recipe"];
+let wOpen = (() => { try { return JSON.parse(localStorage.getItem("mcb_wide_open") || "[]"); } catch(e){ return []; } })();
+function applyWideFold(){
+  const main = document.querySelector("main"); if (!main) return;
+  if (!isWide()) { main.style.gridTemplateColumns = ""; WFOLD.forEach(p => $("page-" + p).classList.remove("wfold")); return; }
+  const cols = ["minmax(0,1fr)","minmax(0,1fr)","minmax(0,1fr)","minmax(0,1fr)","minmax(0,1fr)"];
+  WFOLD.forEach(p => { const open = wOpen.includes(p); cols.push(open ? "minmax(0,1fr)" : "44px"); $("page-" + p).classList.toggle("wfold", !open); });
+  main.style.gridTemplateColumns = cols.join(" ");
+}
+function setWideOpen(p, open){
+  wOpen = open ? [...new Set([...wOpen, p])] : wOpen.filter(x => x !== p);
+  try { localStorage.setItem("mcb_wide_open", JSON.stringify(wOpen)); } catch(e){}
+  applyWideFold();
+}
+WFOLD.forEach(p => {
+  const pg = $("page-" + p), head = pg.querySelector(".col-head");
+  pg.dataset.title = TITLES[p] || p;
+  pg.addEventListener("click", e => { if (pg.classList.contains("wfold")) { e.stopPropagation(); e.preventDefault(); setWideOpen(p, true); } }, true);
+  if (head) { const b = document.createElement("button"); b.className = "wfold-btn"; b.type = "button"; b.title = "접기"; b.textContent = "⇥ 접기";
+    b.onclick = e => { e.stopPropagation(); setWideOpen(p, false); }; head.appendChild(b); }
+});
+window.addEventListener("resize", applyWideFold);
+applyWideFold();
 function openRoom(key){
   if (curRoom !== key) clearReply?.();
   curRoom = key; $("page-chat").classList.add("in-room");
@@ -2827,7 +2860,7 @@ $("mlSave").onclick = () => saveMeal({ menu: $("mlMenu").value.trim(), who: mlWh
 $("mlClear").onclick = () => saveMeal({ menu: "", who: [], by: me, at: Date.now() });
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v123";
+const APP_VER = "v124";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
