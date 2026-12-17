@@ -869,6 +869,12 @@
   .nt-btn{border:none;background:none;min-width:32px;min-height:32px;font:inherit;font-size:16px;font-weight:800;color:#c2c8c3;padding:0}
   .nt-btn.has{color:var(--main)}
   table.rcp-edit select{width:100%;border:none;background:transparent;font:inherit;font-size:13.5px;padding:6px 0;text-align:center;-webkit-appearance:none;appearance:none}
+  /* 재료표 칸 너비: 재료 넓게, 수량·단위 좁게, 조리시간 시간·분·초 */
+  table.rcp-view{table-layout:fixed;width:100%}
+  table.rcp-view col.w-g{width:15%} table.rcp-view col.w-n{width:21%} table.rcp-view col.w-q{width:11%} table.rcp-view col.w-u{width:12%}
+  table.rcp-view col.w-t{width:10%} table.rcp-view col.w-o{width:11%}
+  table.rcp-view td.n{white-space:normal!important;word-break:keep-all}
+  table.rcp-view input.rq,table.rcp-view select{min-width:0!important;padding-left:0;padding-right:0}
 </style>
 </head>
 <body>
@@ -1139,8 +1145,8 @@
       <div class="field"><label>분류</label><select id="rcpCat"></select></div>
       <div class="field"><label>세부 분류</label><select id="rcpSub"></select></div>
     </div>
-    <div class="field"><label>재료표 <small style="font-weight:500;color:var(--sub)">완성 · 재료 · 수량 · 단위 · 조리시간(시간·분) · 비고</small></label>
-      <div class="rcp-tbl-wrap"><table class="rcp-tbl rcp-edit"><thead><tr><th>완성</th><th>재료</th><th>수량</th><th>단위</th><th>시간</th><th>분</th><th>비고</th></tr></thead><tbody id="rcpRows"></tbody></table></div>
+    <div class="field"><label>재료표 <small style="font-weight:500;color:var(--sub)">완성 · 재료 · 수량 · 단위 · 조리시간(시간·분·초) · 비고</small></label>
+      <div class="rcp-tbl-wrap"><table class="rcp-tbl rcp-edit"><thead><tr><th>완성</th><th>재료</th><th>수량</th><th>단위</th><th>시간</th><th>분</th><th>초</th><th>비고</th></tr></thead><tbody id="rcpRows"></tbody></table></div>
       <button class="rc-addrow" id="rcpAddRow" type="button">＋ 줄 추가</button></div>
     <div class="field"><label>재료 메모 (한 줄에 하나씩, 표 대신 써도 돼요)</label><textarea id="rcpIng" rows="5" maxlength="1500" placeholder="돼지고기 300g&#10;김치 1/4포기&#10;두부 1모"></textarea></div>
     <div class="field"><label>만드는 법</label><textarea id="rcpSteps" rows="7" maxlength="4000" placeholder="1. 고기를 볶는다&#10;2. 김치를 넣는다"></textarea></div>
@@ -2428,9 +2434,13 @@ $("rcDay").onclick = e => {
 // ===== 레시피 =====
 let recipes = [], rcpEditing = null, rcpPhoto = null, rcpViewId = null;
 // 우리 집 김장 레시피(재료표)를 한 번만 넣어 둠 — 이미 있으면 건드리지 않음
-const KIMJANG_ROWS = [{"group": "김장배추", "name": "절임배추", "qty": "60", "unit": "Kg", "time": "", "note": "20Kg x 3박스"}, {"group": "김장속", "name": "멸치액젓", "qty": "1.8", "unit": "L", "time": "", "note": "병 3/4(1.4Kg)"}, {"group": "김장속", "name": "새우젓", "qty": "1.5", "unit": "Kg", "time": "", "note": "스텐계량컵 1.5컵"}, {"group": "김장속", "name": "생새우", "qty": "1", "unit": "Kg", "time": "", "note": ""}, {"group": "김장속", "name": "고춧가루", "qty": "6", "unit": "SGC", "time": "", "note": "스텐계량컵 6컵"}, {"group": "김장속", "name": "마늘", "qty": "1.5", "unit": "SGC", "time": "", "note": "스텐계량컵 1.5컵"}, {"group": "김장속", "name": "생강", "qty": "0.33", "unit": "SGC", "time": "", "note": "스텐계량컵 1/3컵"}, {"group": "김장속", "name": "홍갓", "qty": "1", "unit": "단", "time": "", "note": ""}, {"group": "김장속", "name": "쪽파", "qty": "1", "unit": "단", "time": "", "note": "파김치용"}, {"group": "김장속", "name": "양파", "qty": "2", "unit": "EA", "time": "", "note": "갈아 넣기"}, {"group": "김장속", "name": "무", "qty": "3", "unit": "EA", "time": "", "note": "3개 갈아 넣기"}, {"group": "김장속", "name": "무", "qty": "3", "unit": "EA", "time": "", "note": "3개 채 썰기"}, {"group": "김장속", "name": "청각", "qty": "1", "unit": "EA", "time": "", "note": "1개 갈아 넣기"}, {"group": "김장속", "name": "배", "qty": "2", "unit": "EA", "time": "", "note": "2개 갈아 넣기"}, {"group": "찹쌀물", "name": "매실액", "qty": "", "unit": "", "time": "", "note": ""}, {"group": "찹쌀물", "name": "생수", "qty": "8", "unit": "L", "time": "", "note": ""}, {"group": "찹쌀물", "name": "찹쌀가루", "qty": "750", "unit": "g", "time": "", "note": ""}, {"group": "찹쌀물", "name": "다시마", "qty": "4", "unit": "장", "time": "", "note": ""}, {"group": "찹쌀물", "name": "황태머리", "qty": "4", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "양파", "qty": "2", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "무", "qty": "1", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "표고버섯", "qty": "10", "unit": "EA", "time": "", "note": "표고버섯 말린것"}, {"group": "찹쌀물", "name": "대파", "qty": "2", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "디포리", "qty": "15", "unit": "마리", "time": "", "note": ""}, {"group": "찹쌀물", "name": "멸치", "qty": "40", "unit": "마리", "time": "", "note": ""}];
+const KIMJANG_ROWS = [{"group": "배추", "name": "절임배추", "qty": "60", "unit": "Kg", "time": "", "note": "20Kg x 3박스"}, {"group": "김장속", "name": "멸치액젓", "qty": "1.8", "unit": "L", "time": "", "note": "병 3/4(1.4Kg)"}, {"group": "김장속", "name": "새우젓", "qty": "1.5", "unit": "Kg", "time": "", "note": "스텐계량컵 1.5컵"}, {"group": "김장속", "name": "생새우", "qty": "1", "unit": "Kg", "time": "", "note": ""}, {"group": "김장속", "name": "고춧가루", "qty": "6", "unit": "SGC", "time": "", "note": "스텐계량컵 6컵"}, {"group": "김장속", "name": "마늘", "qty": "1.5", "unit": "SGC", "time": "", "note": "스텐계량컵 1.5컵"}, {"group": "김장속", "name": "생강", "qty": "0.33", "unit": "SGC", "time": "", "note": "스텐계량컵 1/3컵"}, {"group": "김장속", "name": "홍갓", "qty": "1", "unit": "단", "time": "", "note": ""}, {"group": "김장속", "name": "쪽파", "qty": "1", "unit": "단", "time": "", "note": "파김치용"}, {"group": "김장속", "name": "양파", "qty": "2", "unit": "EA", "time": "", "note": "갈아 넣기"}, {"group": "김장속", "name": "무", "qty": "3", "unit": "EA", "time": "", "note": "3개 갈아 넣기"}, {"group": "김장속", "name": "무", "qty": "3", "unit": "EA", "time": "", "note": "3개 채 썰기"}, {"group": "김장속", "name": "청각", "qty": "1", "unit": "EA", "time": "", "note": "1개 갈아 넣기"}, {"group": "김장속", "name": "배", "qty": "2", "unit": "EA", "time": "", "note": "2개 갈아 넣기"}, {"group": "찹쌀물", "name": "매실액", "qty": "", "unit": "", "time": "", "note": ""}, {"group": "찹쌀물", "name": "생수", "qty": "8", "unit": "L", "time": "", "note": ""}, {"group": "찹쌀물", "name": "찹쌀가루", "qty": "750", "unit": "g", "time": "", "note": ""}, {"group": "찹쌀물", "name": "다시마", "qty": "4", "unit": "장", "time": "", "note": ""}, {"group": "찹쌀물", "name": "황태머리", "qty": "4", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "양파", "qty": "2", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "무", "qty": "1", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "표고버섯", "qty": "10", "unit": "EA", "time": "", "note": "표고버섯 말린것"}, {"group": "찹쌀물", "name": "대파", "qty": "2", "unit": "EA", "time": "", "note": ""}, {"group": "찹쌀물", "name": "디포리", "qty": "15", "unit": "마리", "time": "", "note": ""}, {"group": "찹쌀물", "name": "멸치", "qty": "40", "unit": "마리", "time": "", "note": ""}];
 async function seedKimjang(){
-  try { const ref = doc(db,"recipes","seed-kimjang"); if ((await getDoc(ref)).exists()) return;
+  try { const ref = doc(db,"recipes","seed-kimjang"), cur = await getDoc(ref);
+    if (cur.exists()) { // '김장배추' 묶음 이름을 '배추'로 (한 번만)
+      const rows = cur.data().rows || [];
+      if (rows.some(x => x.group === "김장배추")) await updateDoc(ref, { rows: rows.map(x => x.group === "김장배추" ? { ...x, group: "배추" } : x) });
+      return; }
     await setDoc(ref, { title: "김장", cat: "한식", sub: "김장", rows: KIMJANG_ROWS, ingredients: "", steps: "", author: "dad", createdAt: serverTimestamp() }); } catch(e){}
 }
 setTimeout(seedKimjang, 3000);
@@ -2451,12 +2461,14 @@ const ingOf = r => (r.rows && r.rows.length) ? r.rows.filter(x => x.name).map(x 
 const RCP_UNITS = ["", "Kg", "g", "L", "ml", "SGC", "컵", "큰술", "작은술", "단", "EA", "장", "마리", "모", "봉", "통", "포기"];
 const RCP_HRS = ["", ...Array.from({length: 12}, (_, k) => String(k + 1))];
 const RCP_MINS = ["", "10", "20", "30", "40", "50"];
+const RCP_SECS = ["", "10", "20", "30", "40", "50"];
 const opt = (list, v, sfx = "") => list.map(o => `<option value="${o}" ${o === (v ?? "") ? "selected" : ""}>${o ? o + sfx : "-"}</option>`).join("")
   + (v && !list.includes(v) ? `<option value="${esc(v)}" selected>${esc(v)}${sfx}</option>` : "");
 function rcpTableHtml(r){
   const all = r.rows || [], idx = all.map((x, k) => k).filter(k => all[k].name || all[k].group); if (!idx.length) return "";
   const ed = r.author === me;
-  let html = `<table class="rcp-tbl rcp-view ${ed ? "ed" : ""}" data-rid="${r.id}"><thead><tr><th rowspan="2">완성</th><th rowspan="2">재료</th><th rowspan="2">수량</th><th rowspan="2">단위</th><th colspan="2">조리시간</th><th rowspan="2">비고</th></tr><tr><th>시간</th><th>분</th></tr></thead><tbody>`;
+  let html = `<table class="rcp-tbl rcp-view ${ed ? "ed" : ""}" data-rid="${r.id}"><colgroup><col class="w-g"><col class="w-n"><col class="w-q"><col class="w-u"><col class="w-t"><col class="w-t"><col class="w-t"><col class="w-o"></colgroup>
+    <thead><tr><th rowspan="2">완성</th><th rowspan="2">재료</th><th rowspan="2">수량</th><th rowspan="2">단위</th><th colspan="3">조리시간</th><th rowspan="2">비고</th></tr><tr><th>시간</th><th>분</th><th>초</th></tr></thead><tbody>`;
   idx.forEach((k, n) => {
     const x = all[k]; let span = 0;
     if (n === 0 || all[idx[n-1]].group !== x.group) { span = 1; while (n + span < idx.length && all[idx[n+span]].group === x.group) span++; }
@@ -2465,8 +2477,9 @@ function rcpTableHtml(r){
       + (ed ? `<td class="c"><input class="rq" data-i="${k}" inputmode="decimal" value="${esc(x.qty||"")}"></td>
         <td class="c"><select class="ru" data-i="${k}">${opt(RCP_UNITS, x.unit)}</select></td>
         <td class="c"><select class="rh" data-i="${k}">${opt(RCP_HRS, x.hr)}</select></td>
-        <td class="c"><select class="rm" data-i="${k}">${opt(RCP_MINS, x.min)}</select></td>`
-      : `<td class="c">${esc(x.qty||"")}</td><td class="c">${esc(x.unit||"")}</td><td class="c">${x.hr ? esc(x.hr) : ""}</td><td class="c">${x.min ? esc(x.min) : ""}</td>`)
+        <td class="c"><select class="rm" data-i="${k}">${opt(RCP_MINS, x.min)}</select></td>
+        <td class="c"><select class="rs" data-i="${k}">${opt(RCP_SECS, x.sec)}</select></td>`
+      : `<td class="c">${esc(x.qty||"")}</td><td class="c">${esc(x.unit||"")}</td><td class="c">${x.hr ? esc(x.hr) : ""}</td><td class="c">${x.min ? esc(x.min) : ""}</td><td class="c">${x.sec ? esc(x.sec) : ""}</td>`)
       + `<td class="c nt">${note}</td></tr>`;
   });
   return html + "</tbody></table>";
@@ -2480,7 +2493,7 @@ async function saveRcpRow(rid, i, patch){
 }
 function rcpTblChange(e){
   const t = e.target, tb = t.closest("table.rcp-view"); if (!tb || t.dataset.i == null) return;
-  const key = t.classList.contains("rq") ? "qty" : t.classList.contains("ru") ? "unit" : t.classList.contains("rh") ? "hr" : t.classList.contains("rm") ? "min" : null;
+  const key = t.classList.contains("rq") ? "qty" : t.classList.contains("ru") ? "unit" : t.classList.contains("rh") ? "hr" : t.classList.contains("rm") ? "min" : t.classList.contains("rs") ? "sec" : null;
   if (key) saveRcpRow(tb.dataset.rid, +t.dataset.i, { [key]: t.value.trim() });
 }
 // 비고: … 누르면 내용 보기 (등록한 사람은 고치기)
@@ -2568,7 +2581,7 @@ function fillRcpSub(v){ const subs = RCP_SUBS[$("rcpCat").value] || [];
 $("rcpCat").onchange = () => fillRcpSub("");
 function addRcpRow(x = {}){
   const last = $("rcpRows").lastElementChild, g = x.group ?? (last ? last.querySelector(".g").value : "");
-  $("rcpRows").insertAdjacentHTML("beforeend", `<tr><td><input class="g" value="${esc(g)}"></td><td><input class="n" value="${esc(x.name||"")}"></td><td><input class="q" inputmode="decimal" value="${esc(x.qty||"")}"></td><td><select class="u">${opt(RCP_UNITS, x.unit)}</select></td><td><select class="h">${opt(RCP_HRS, x.hr)}</select></td><td><select class="m">${opt(RCP_MINS, x.min)}</select></td><td><input class="o" value="${esc(x.note||"")}"></td></tr>`);
+  $("rcpRows").insertAdjacentHTML("beforeend", `<tr><td><input class="g" value="${esc(g)}"></td><td><input class="n" value="${esc(x.name||"")}"></td><td><input class="q" inputmode="decimal" value="${esc(x.qty||"")}"></td><td><select class="u">${opt(RCP_UNITS, x.unit)}</select></td><td><select class="h">${opt(RCP_HRS, x.hr)}</select></td><td><select class="m">${opt(RCP_MINS, x.min)}</select></td><td><select class="s">${opt(RCP_SECS, x.sec)}</select></td><td><input class="o" value="${esc(x.note||"")}"></td></tr>`);
 }
 $("rcpAddRow").onclick = () => addRcpRow();
 $("addRcpBtn").onclick = () => openRcp(null);
@@ -2580,7 +2593,7 @@ $("rcpPhotoDel").onclick = () => { rcpPhoto = "remove"; $("rcpPhotoPv").classLis
 $("rcpSave").onclick = async () => {
   const title = $("rcpTitle").value.trim(); if (!title) return toast("요리 이름을 적어 주세요");
   const rows = [...$("rcpRows").querySelectorAll("tr")].map(tr => ({ group: tr.querySelector(".g").value.trim(), name: tr.querySelector(".n").value.trim(),
-    qty: tr.querySelector(".q").value.trim(), unit: tr.querySelector(".u").value, hr: tr.querySelector(".h").value, min: tr.querySelector(".m").value, note: tr.querySelector(".o").value.trim() })).filter(x => x.name);
+    qty: tr.querySelector(".q").value.trim(), unit: tr.querySelector(".u").value, hr: tr.querySelector(".h").value, min: tr.querySelector(".m").value, sec: tr.querySelector(".s").value, note: tr.querySelector(".o").value.trim() })).filter(x => x.name);
   const data = { title, cat: $("rcpCat").value, sub: $("rcpSub").value, rows, ingredients: $("rcpIng").value.trim(), steps: $("rcpSteps").value.trim() };
   try {
     if (rcpPhoto && rcpPhoto !== "remove") { const up = await uploadImage(rcpPhoto, "recipes", "사진 올리는 중");
@@ -2599,7 +2612,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v116";
+const APP_VER = "v117";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
