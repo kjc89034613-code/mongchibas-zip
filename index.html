@@ -2452,7 +2452,10 @@ onSnapshot(query(collection(db,"recipes"), orderBy("createdAt","desc"), limit(30
 // 분류: 전체 / 한식 / 중식 / 양식 / 제과 / 디저트,  한식 세부: 밥 / 국 / 찌개 / 반찬 / 양념장 / 김장
 // 분류 버튼 (아무것도 안 고르면 전체가 보이고, 고른 버튼을 다시 누르면 해제)
 const RCP_CATS = ["한식","중식","일식","양식","제과","디저트"];
-const RCP_SUBS = { 한식: ["밥","국","찌개","반찬","양념장","김장"] };
+const RCP_SUBS = { 한식: ["밥류","국류","찌개류","반찬류","양념장","김장"] };
+// 예전 이름으로 저장된 세부 분류도 새 이름으로 보기
+const SUB_ALIAS = { 밥: "밥류", 국: "국류", 찌개: "찌개류", 반찬: "반찬류" };
+const subOf = r => SUB_ALIAS[r.sub] || r.sub || "";
 let rcpCat = "", rcpSub = "";
 // 재료 목록: 재료표가 있으면 표에서 "재료 수량단위", 없으면 메모 줄
 const ingOf = r => (r.rows && r.rows.length) ? r.rows.filter(x => x.name).map(x => [x.name, x.qty ? x.qty + (x.unit || "") : ""].join(" ").trim())
@@ -2521,11 +2524,11 @@ function renderRecipes(){
   const q = $("rcpSearch").value.trim().replace(/\s+/g, "");
   const has = (r, t) => (r.title + " " + ingOf(r).join(" ") + " " + (r.ingredients||"")).replace(/\s+/g, "").includes(t);
   // 김장은 '전체' 첫 화면에는 안 보이고, 한식 안에서 보기 (검색하면 나옴)
-  const list = recipes.filter(r => (!rcpCat ? (q || r.sub !== "김장") : r.cat === rcpCat) && (!rcpSub || r.sub === rcpSub) && (!q || has(r, q)));
+  const list = recipes.filter(r => (!rcpCat ? (q || r.sub !== "김장") : r.cat === rcpCat) && (!rcpSub || subOf(r) === rcpSub) && (!q || has(r, q)));
   $("rcpList").innerHTML = list.length ? list.map(r => `<div class="rcp-item"><div class="rcp-card" data-id="${r.id}">
       ${r.photoUrl ? `<img src="${esc(r.photoUrl)}" alt="" loading="lazy">` : `<div class="ph">🍲</div>`}
       <div class="rt"><b>${esc(r.title)}</b><span>${esc(ingOf(r).join(", ") || "재료 없음")}</span>
-        <small>${r.cat ? esc(r.cat) + (r.sub ? " · " + esc(r.sub) : "") + " · " : ""}${MEMBERS[r.author]?.name.slice(1)||"?"}${(r.comments||[]).length ? ` · 💬 ${r.comments.length}` : ""}</small></div></div>
+        <small>${r.cat ? esc(r.cat) + (r.sub ? " · " + esc(subOf(r)) : "") + " · " : ""}${MEMBERS[r.author]?.name.slice(1)||"?"}${(r.comments||[]).length ? ` · 💬 ${r.comments.length}` : ""}</small></div></div>
       ${rcpSub && r.rows && r.rows.length ? `<div class="rcp-tbl-wrap">${rcpTableHtml(r)}</div>` : ""}</div>`).join("")
     : `<div class="card muted" style="text-align:center">${q ? "찾는 레시피가 없어요" : "이 분류에는 아직 레시피가 없어요<br>＋ 로 우리 집 요리법을 적어 보세요"}</div>`;
 }
@@ -2572,7 +2575,7 @@ function openRcp(r){
   $("rcpModalTitle").textContent = r ? "레시피 수정" : "레시피 추가";
   $("rcpTitle").value = r?.title || ""; $("rcpIng").value = r?.ingredients || ""; $("rcpSteps").value = r?.steps || "";
   $("rcpCat").innerHTML = RCP_CATS.map(c => `<option>${c}</option>`).join("");
-  $("rcpCat").value = r?.cat || rcpCat || "한식"; fillRcpSub(r?.sub || rcpSub);
+  $("rcpCat").value = r?.cat || rcpCat || "한식"; fillRcpSub((r && subOf(r)) || rcpSub);
   $("rcpRows").innerHTML = ""; (r?.rows || []).forEach(addRcpRow); if (!(r?.rows || []).length) addRcpRow();
   $("rcpPhotoPv").src = r?.photoUrl || ""; $("rcpPhotoPv").classList.toggle("on", !!r?.photoUrl);
   $("rcpPhotoDel").style.display = r?.photoUrl ? "" : "none";
@@ -2615,7 +2618,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v120";
+const APP_VER = "v121";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
