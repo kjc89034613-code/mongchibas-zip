@@ -1176,7 +1176,6 @@
     <img class="rcpv-img" id="rcpvImg" alt="">
     <h2 id="rcpvTitle"></h2>
     <div class="rcpv-meta" id="rcpvMeta"></div>
-    <div class="rcpv-sec">재료</div>
     <div class="rcp-tbl-wrap" id="rcpvTbl"></div>
     <div id="rcpvIng"></div>
     <button class="rcpv-cart" id="rcpvCart">🛒 고른 재료 장보기에 담기</button>
@@ -2543,7 +2542,8 @@ function viewRecipe(id, refresh){
   rcpViewId = id;
   $("rcpvImg").src = r.photoUrl || ""; $("rcpvImg").classList.toggle("on", !!r.photoUrl);
   $("rcpvTitle").textContent = r.title;
-  $("rcpvMeta").textContent = `${MEMBERS[r.author]?.name.slice(1)||"?"} 등록`;
+  { const d = r.createdAt?.toDate ? r.createdAt.toDate() : new Date();   // 다른 글처럼 "아빠 · 12/16 오전 10:32"
+    $("rcpvMeta").textContent = `${MEMBERS[r.author]?.role||"?"} · ${d.getMonth()+1}/${d.getDate()} ${hm(d)}`; }
   const hasTbl = !!(r.rows && r.rows.length);
   $("rcpvTbl").innerHTML = hasTbl ? rcpTableHtml(r) : ""; $("rcpvTbl").style.display = hasTbl ? "" : "none";
   if (!refresh) $("rcpvIng").innerHTML = hasTbl ? "" : (ingOf(r).map((x,i) => `<label class="rcpv-ing"><input type="checkbox" data-i="${i}" checked>${esc(x)}</label>`).join("") || `<div class="muted">재료가 없어요</div>`);
@@ -2615,7 +2615,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v119";
+const APP_VER = "v120";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
