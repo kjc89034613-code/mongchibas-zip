@@ -858,6 +858,17 @@
   table.rcp-tbl:not(.rcp-edit) td{padding:4px 3px}
   table.rcp-tbl:not(.rcp-edit) td.t{white-space:normal;word-break:keep-all}
   table.rcp-tbl:not(.rcp-edit) td.g{white-space:normal;word-break:keep-all}
+  /* 재료표: 손가락으로 고치기 좋게 (세로 20% 넉넉하게) */
+  table.rcp-view{font-size:13px!important}
+  table.rcp-view th{padding:6px 2px!important}
+  table.rcp-view td{padding:6px 3px!important;height:34px}
+  table.rcp-view.ed td.c{padding:2px!important}
+  table.rcp-view input.rq{width:100%;min-width:34px;box-sizing:border-box;border:none;background:#f6faf7;border-radius:6px;text-align:center;font:inherit;font-size:14px;padding:8px 2px;outline:none}
+  table.rcp-view select{width:100%;min-width:38px;box-sizing:border-box;border:none;background:#f6faf7;border-radius:6px;font:inherit;font-size:13.5px;padding:8px 0;text-align:center;text-align-last:center;-webkit-appearance:none;appearance:none;color:var(--ink)}
+  table.rcp-view input.rq:focus,table.rcp-view select:focus{background:#e3efe6;outline:none}
+  .nt-btn{border:none;background:none;min-width:32px;min-height:32px;font:inherit;font-size:16px;font-weight:800;color:#c2c8c3;padding:0}
+  .nt-btn.has{color:var(--main)}
+  table.rcp-edit select{width:100%;border:none;background:transparent;font:inherit;font-size:13.5px;padding:6px 0;text-align:center;-webkit-appearance:none;appearance:none}
 </style>
 </head>
 <body>
@@ -1128,8 +1139,8 @@
       <div class="field"><label>분류</label><select id="rcpCat"></select></div>
       <div class="field"><label>세부 분류</label><select id="rcpSub"></select></div>
     </div>
-    <div class="field"><label>재료표 <small style="font-weight:500;color:var(--sub)">완성 · 재료 · 수량 · 단위 · 조리시간 · 비고</small></label>
-      <div class="rcp-tbl-wrap"><table class="rcp-tbl rcp-edit"><thead><tr><th>완성</th><th>재료</th><th>수량</th><th>단위</th><th>조리시간</th><th>비고</th></tr></thead><tbody id="rcpRows"></tbody></table></div>
+    <div class="field"><label>재료표 <small style="font-weight:500;color:var(--sub)">완성 · 재료 · 수량 · 단위 · 조리시간(시간·분) · 비고</small></label>
+      <div class="rcp-tbl-wrap"><table class="rcp-tbl rcp-edit"><thead><tr><th>완성</th><th>재료</th><th>수량</th><th>단위</th><th>시간</th><th>분</th><th>비고</th></tr></thead><tbody id="rcpRows"></tbody></table></div>
       <button class="rc-addrow" id="rcpAddRow" type="button">＋ 줄 추가</button></div>
     <div class="field"><label>재료 메모 (한 줄에 하나씩, 표 대신 써도 돼요)</label><textarea id="rcpIng" rows="5" maxlength="1500" placeholder="돼지고기 300g&#10;김치 1/4포기&#10;두부 1모"></textarea></div>
     <div class="field"><label>만드는 법</label><textarea id="rcpSteps" rows="7" maxlength="4000" placeholder="1. 고기를 볶는다&#10;2. 김치를 넣는다"></textarea></div>
@@ -1141,6 +1152,14 @@
       <button class="btn-sub" id="rcpCancel">취소</button>
       <button class="btn-main" id="rcpSave">저장</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="noteModal">
+  <div class="modal">
+    <h2 id="noteTitle">비고</h2>
+    <textarea id="noteText" rows="4" maxlength="300" style="width:100%;box-sizing:border-box;border:1.6px solid #9db3a5;border-radius:12px;padding:10px;font:inherit;font-size:16px"></textarea>
+    <div class="btns"><button class="btn-sub" id="noteCancel">닫기</button><button class="btn-main" id="noteSave">저장</button></div>
   </div>
 </div>
 
@@ -2427,15 +2446,54 @@ let rcpCat = "전체", rcpSub = "";
 const ingOf = r => (r.rows && r.rows.length) ? r.rows.filter(x => x.name).map(x => [x.name, x.qty ? x.qty + (x.unit || "") : ""].join(" ").trim())
   : (r.ingredients || "").split("\n").map(x => x.trim()).filter(Boolean);
 // 재료표 (완성 칸은 같은 값이 이어지면 한 칸으로 합침)
+// 재료표: 완성 | 재료 | 수량 | 단위 | 조리시간(시간·분) | 비고(…)
+//  등록한 사람은 표에서 바로 고칠 수 있음 (수량 입력, 단위·시간·분 드롭다운, 비고는 … 눌러서)
+const RCP_UNITS = ["", "Kg", "g", "L", "ml", "SGC", "컵", "큰술", "작은술", "단", "EA", "장", "마리", "모", "봉", "통", "포기"];
+const RCP_HRS = ["", ...Array.from({length: 12}, (_, k) => String(k + 1))];
+const RCP_MINS = ["", "10", "20", "30", "40", "50"];
+const opt = (list, v, sfx = "") => list.map(o => `<option value="${o}" ${o === (v ?? "") ? "selected" : ""}>${o ? o + sfx : "-"}</option>`).join("")
+  + (v && !list.includes(v) ? `<option value="${esc(v)}" selected>${esc(v)}${sfx}</option>` : "");
 function rcpTableHtml(r){
-  const rows = (r.rows || []).filter(x => x.name || x.group); if (!rows.length) return "";
-  let html = `<table class="rcp-tbl"><thead><tr><th>완성</th><th>재료</th><th>수량</th><th>단위</th><th>조리시간</th><th>비고</th></tr></thead><tbody>`;
-  for (let i = 0; i < rows.length; i++) {
-    const x = rows[i]; let span = 0;
-    if (i === 0 || rows[i-1].group !== x.group) { span = 1; while (i + span < rows.length && rows[i+span].group === x.group) span++; }
-    html += `<tr>${span ? `<td class="g" rowspan="${span}">${esc(x.group||"")}</td>` : ""}<td class="n">${esc(x.name||"")}</td><td class="c">${esc(x.qty||"")}</td><td class="c">${esc(x.unit||"")}</td><td class="c">${esc(x.time||"")}</td><td class="t">${esc(x.note||"")}</td></tr>`;
-  }
+  const all = r.rows || [], idx = all.map((x, k) => k).filter(k => all[k].name || all[k].group); if (!idx.length) return "";
+  const ed = r.author === me;
+  let html = `<table class="rcp-tbl rcp-view ${ed ? "ed" : ""}" data-rid="${r.id}"><thead><tr><th rowspan="2">완성</th><th rowspan="2">재료</th><th rowspan="2">수량</th><th rowspan="2">단위</th><th colspan="2">조리시간</th><th rowspan="2">비고</th></tr><tr><th>시간</th><th>분</th></tr></thead><tbody>`;
+  idx.forEach((k, n) => {
+    const x = all[k]; let span = 0;
+    if (n === 0 || all[idx[n-1]].group !== x.group) { span = 1; while (n + span < idx.length && all[idx[n+span]].group === x.group) span++; }
+    const note = `<button class="nt-btn ${x.note ? "has" : ""}" data-act="note" data-i="${k}">${x.note ? "…" : (ed ? "+" : "")}</button>`;
+    html += `<tr>${span ? `<td class="g" rowspan="${span}">${esc(x.group||"")}</td>` : ""}<td class="n">${esc(x.name||"")}</td>`
+      + (ed ? `<td class="c"><input class="rq" data-i="${k}" inputmode="decimal" value="${esc(x.qty||"")}"></td>
+        <td class="c"><select class="ru" data-i="${k}">${opt(RCP_UNITS, x.unit)}</select></td>
+        <td class="c"><select class="rh" data-i="${k}">${opt(RCP_HRS, x.hr)}</select></td>
+        <td class="c"><select class="rm" data-i="${k}">${opt(RCP_MINS, x.min)}</select></td>`
+      : `<td class="c">${esc(x.qty||"")}</td><td class="c">${esc(x.unit||"")}</td><td class="c">${x.hr ? esc(x.hr) : ""}</td><td class="c">${x.min ? esc(x.min) : ""}</td>`)
+      + `<td class="c nt">${note}</td></tr>`;
+  });
   return html + "</tbody></table>";
+}
+// 표에서 바로 고치기 → 저장
+async function saveRcpRow(rid, i, patch){
+  const r = recipes.find(x => x.id === rid); if (!r || r.author !== me) return;
+  const rows = (r.rows || []).map((x, k) => k === i ? { ...x, ...patch } : x);
+  r.rows = rows;
+  try { await updateDoc(doc(db,"recipes",rid), { rows }); } catch(e){ toast("저장 실패"); }
+}
+function rcpTblChange(e){
+  const t = e.target, tb = t.closest("table.rcp-view"); if (!tb || t.dataset.i == null) return;
+  const key = t.classList.contains("rq") ? "qty" : t.classList.contains("ru") ? "unit" : t.classList.contains("rh") ? "hr" : t.classList.contains("rm") ? "min" : null;
+  if (key) saveRcpRow(tb.dataset.rid, +t.dataset.i, { [key]: t.value.trim() });
+}
+// 비고: … 누르면 내용 보기 (등록한 사람은 고치기)
+let noteCtx = null;
+function rcpTblClick(e){
+  const b = e.target.closest(".nt-btn"); if (!b) return;
+  const tb = b.closest("table.rcp-view"), r = recipes.find(x => x.id === tb.dataset.rid); if (!r) return;
+  const i = +b.dataset.i, x = (r.rows || [])[i] || {}, ed = r.author === me;
+  if (!x.note && !ed) return;
+  noteCtx = { rid: r.id, i };
+  $("noteTitle").textContent = `${x.group ? x.group + " · " : ""}${x.name || ""} 비고`;
+  $("noteText").value = x.note || ""; $("noteText").readOnly = !ed; $("noteSave").style.display = ed ? "" : "none";
+  $("noteModal").classList.add("on");
 }
 function renderRcpCats(){
   $("rcpCats").innerHTML = RCP_CATS.map(c => `<button class="${c===rcpCat?"on":""}" data-c="${c}">${c}</button>`).join("");
@@ -2457,6 +2515,9 @@ function renderRecipes(){
     : `<div class="card muted" style="text-align:center">${q ? "찾는 레시피가 없어요" : "이 분류에는 아직 레시피가 없어요<br>＋ 로 우리 집 요리법을 적어 보세요"}</div>`;
 }
 $("rcpSearch").oninput = renderRecipes;
+["rcpList","rcpvTbl"].forEach(id => { $(id).addEventListener("change", rcpTblChange); $(id).addEventListener("click", rcpTblClick, true); });
+$("noteCancel").onclick = () => { $("noteModal").classList.remove("on"); noteCtx = null; };
+$("noteSave").onclick = async () => { if (!noteCtx) return; await saveRcpRow(noteCtx.rid, noteCtx.i, { note: $("noteText").value.trim() }); $("noteModal").classList.remove("on"); noteCtx = null; renderRecipes(); if (rcpViewId) viewRecipe(rcpViewId, true); };
 $("rcpQx").onclick = () => { $("rcpSearch").value = ""; renderRecipes(); };
 $("rcpCats").onclick = e => { const b = e.target.closest("button"); if (!b) return; rcpCat = b.dataset.c; rcpSub = ""; renderRecipes(); };
 $("rcpSubs").onclick = e => { const b = e.target.closest("button"); if (!b) return; rcpSub = rcpSub === b.dataset.s ? "" : b.dataset.s; renderRecipes(); };
@@ -2507,7 +2568,7 @@ function fillRcpSub(v){ const subs = RCP_SUBS[$("rcpCat").value] || [];
 $("rcpCat").onchange = () => fillRcpSub("");
 function addRcpRow(x = {}){
   const last = $("rcpRows").lastElementChild, g = x.group ?? (last ? last.querySelector(".g").value : "");
-  $("rcpRows").insertAdjacentHTML("beforeend", `<tr><td><input class="g" value="${esc(g)}"></td><td><input class="n" value="${esc(x.name||"")}"></td><td><input class="q" inputmode="decimal" value="${esc(x.qty||"")}"></td><td><input class="u" value="${esc(x.unit||"")}"></td><td><input class="t" value="${esc(x.time||"")}"></td><td><input class="o" value="${esc(x.note||"")}"></td></tr>`);
+  $("rcpRows").insertAdjacentHTML("beforeend", `<tr><td><input class="g" value="${esc(g)}"></td><td><input class="n" value="${esc(x.name||"")}"></td><td><input class="q" inputmode="decimal" value="${esc(x.qty||"")}"></td><td><select class="u">${opt(RCP_UNITS, x.unit)}</select></td><td><select class="h">${opt(RCP_HRS, x.hr)}</select></td><td><select class="m">${opt(RCP_MINS, x.min)}</select></td><td><input class="o" value="${esc(x.note||"")}"></td></tr>`);
 }
 $("rcpAddRow").onclick = () => addRcpRow();
 $("addRcpBtn").onclick = () => openRcp(null);
@@ -2519,7 +2580,7 @@ $("rcpPhotoDel").onclick = () => { rcpPhoto = "remove"; $("rcpPhotoPv").classLis
 $("rcpSave").onclick = async () => {
   const title = $("rcpTitle").value.trim(); if (!title) return toast("요리 이름을 적어 주세요");
   const rows = [...$("rcpRows").querySelectorAll("tr")].map(tr => ({ group: tr.querySelector(".g").value.trim(), name: tr.querySelector(".n").value.trim(),
-    qty: tr.querySelector(".q").value.trim(), unit: tr.querySelector(".u").value.trim(), time: tr.querySelector(".t").value.trim(), note: tr.querySelector(".o").value.trim() })).filter(x => x.name);
+    qty: tr.querySelector(".q").value.trim(), unit: tr.querySelector(".u").value, hr: tr.querySelector(".h").value, min: tr.querySelector(".m").value, note: tr.querySelector(".o").value.trim() })).filter(x => x.name);
   const data = { title, cat: $("rcpCat").value, sub: $("rcpSub").value, rows, ingredients: $("rcpIng").value.trim(), steps: $("rcpSteps").value.trim() };
   try {
     if (rcpPhoto && rcpPhoto !== "remove") { const up = await uploadImage(rcpPhoto, "recipes", "사진 올리는 중");
@@ -2538,7 +2599,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v115";
+const APP_VER = "v116";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
