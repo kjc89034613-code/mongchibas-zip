@@ -2447,7 +2447,8 @@ function renderRecipes(){
   renderRcpCats();
   const q = $("rcpSearch").value.trim().replace(/\s+/g, "");
   const has = (r, t) => (r.title + " " + ingOf(r).join(" ") + " " + (r.ingredients||"")).replace(/\s+/g, "").includes(t);
-  const list = recipes.filter(r => (rcpCat === "전체" || r.cat === rcpCat) && (!rcpSub || r.sub === rcpSub) && (!q || has(r, q)));
+  // 김장은 '전체' 첫 화면에는 안 보이고, 한식 안에서 보기 (검색하면 나옴)
+  const list = recipes.filter(r => (rcpCat === "전체" ? (q || r.sub !== "김장") : r.cat === rcpCat) && (!rcpSub || r.sub === rcpSub) && (!q || has(r, q)));
   $("rcpList").innerHTML = list.length ? list.map(r => `<div class="rcp-item"><div class="rcp-card" data-id="${r.id}">
       ${r.photoUrl ? `<img src="${esc(r.photoUrl)}" alt="" loading="lazy">` : `<div class="ph">🍲</div>`}
       <div class="rt"><b>${esc(r.title)}</b><span>${esc(ingOf(r).join(", ") || "재료 없음")}</span>
@@ -2537,7 +2538,7 @@ $("rcpDel").onclick = async () => {
 };
 
 // ===== PWA 서비스워커 =====
-const APP_VER = "v114";
+const APP_VER = "v115";
 $("appVer").textContent = "(" + APP_VER + ")";
 let swReg = null;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
